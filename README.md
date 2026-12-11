@@ -2,7 +2,7 @@
 
 Aplicação web *single-page* (SPA) *mobile-first* desenvolvida para digitalizar o programa de fidelidade de uma cafeteria, unindo experiência do cliente, regras antifraude e coleta estruturada de dados para análise de negócio.
 
-![Mockup do App Café Encantado]([./assets/mockup-cafe-encantado.jpg](https://github.com/cutefuguu/coffeeshop-loyalty-program/blob/50535997c57574efd70d405e84c791e699211371/assets/POST/1.png))
+![Mockup do App Café Encantado](https://github.com/cutefuguu/coffeeshop-loyalty-program/blob/50535997c57574efd70d405e84c791e699211371/assets/POST/1.png)
 
 ---
 
