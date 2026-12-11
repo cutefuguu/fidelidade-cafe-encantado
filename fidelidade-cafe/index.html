@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clube de Fidelidade — Café Encantado</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tipografia Inter (limpa e altamente legível) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configuração da Paleta de Cores Personalizada -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF8F5',
+                        charcoal: '#1F1F1F',
+                        forest: '#1B432C',
+                        forestHover: '#275A3D',
+                        sageSoft: '#EBF0E6',
+                        espresso: '#3E2723',
+                        sand: '#EAE4DC',
+                        moss: '#9fa65d',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 35px -10px rgba(27, 67, 44, 0.08)',
+                        'pill': '0 4px 14px 0 rgba(27, 67, 44, 0.20)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base e micro-animações sutis */
+        body {
+            background-color: #FAF8F5;
+            color: #1F1F1F;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Textura orgânica quase imperceptível no fundo para sensação acolhedora */
+        .enchanted-bg {
+            background-image: radial-gradient(rgba(27, 67, 44, 0.08) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Animação suave de entrada para cartões e feedbacks */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-up {
+            animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Animação mágica de carimbo preenchido */
+        @keyframes stampPop {
+            0% {
+                transform: scale(0.6);
+                opacity: 0;
+            }
+            70% {
+                transform: scale(1.12);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .animate-stamp {
+            animation: stampPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Ajuste discreto para o ícone do input de data */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            opacity: 0.55;
+            cursor: pointer;
+        }
+
+        /* Animação suave de desaceleração da Roleta Encantada */
+        .wheel-rotor {
+            transition: transform 4.6s cubic-bezier(0.14, 0.85, 0.22, 1);
+            transform-origin: center center;
+            will-change: transform;
+        }
+    </style>
+</head>
+<body class="enchanted-bg min-h-screen flex flex-col justify-between selection:bg-moss/30 selection:text-charcoal">
+
+    <!-- Aviso discreto exibido apenas enquanto as credenciais do Firebase estiverem com placeholders -->
+    <div id="firebase-config-banner" class="hidden w-full bg-sageSoft border-b border-moss/35 px-4 py-2.5 text-center">
+        <p class="text-xs text-forest font-medium flex items-center justify-center gap-2">
+            <svg class="w-3.5 h-3.5 text-forest shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>Configure suas chaves do Firebase no código para salvar os dados na nuvem</span>
+        </p>
+    </div>
+
+    <!-- Toast Flutuante Minimalista (Substitui qualquer alert) -->
+    <div id="toast-container" aria-live="polite" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Container Principal Mobile-First (Fluxo do Cliente) -->
+    <main id="client-main" class="w-full max-w-md mx-auto px-5 pt-9 pb-12 flex-grow flex flex-col">
+
+        <!-- Cabeçalho Minimalista com Identidade Café Encantado -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-forest border border-forestHover/40 shadow-pill mb-4 relative">
+                <!-- Pequeno brilho encantado sutil -->
+                <svg class="w-4 h-4 text-moss absolute -top-1.5 -right-1.5 drop-shadow-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
+                </svg>
+                <!-- Ícone autoral minimalista inspirado no gnomo da logo Café Encantado -->
+                <svg class="w-10 h-10 text-cream" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <!-- Chapéu pontudo com espiral -->
+                    <path d="M15 24c1-7 4-13 11-15l7 5-5 10" />
+                    <path d="M26 9c-3.5-1-6.5 1-6.5 4.2 0 2.2 1.8 3.6 3.6 3.2 1.3-.3 1.9-1.5 1.3-2.5" />
+                    <!-- Aba do chapéu -->
+                    <path d="M13 25c4-2.5 18-2.5 22 0" />
+                    <!-- Orelhas pontudas -->
+                    <path d="M14 26c-3 0-5 2-4 5 1 2.2 3.5 2.5 5 1.5" />
+                    <path d="M34 26c3 0 5 2 4 5-1 2.2-3.5 2.5-5 1.5" />
+                    <!-- Rosto sorridente -->
+                    <path d="M15 27c0 6.5 4 11 9 11s9-4.5 9-11" />
+                    <circle cx="21" cy="29.5" r="0.9" fill="currentColor" stroke="none" />
+                    <circle cx="27" cy="29.5" r="0.9" fill="currentColor" stroke="none" />
+                    <path d="M20.5 33.5c1.8 1.6 5.2 1.6 7 0" />
+                </svg>
+            </div>
+
+            <p class="text-[11px] uppercase tracking-[0.22em] text-forest font-semibold mb-1.5">
+                Clube de Fidelidade
+            </p>
+            <h1 class="text-2xl font-semibold tracking-tight text-forest">
+                Café Encantado
+            </h1>
+            <p class="text-sm text-charcoal/65 mt-1 font-normal">
+                Um lugar onde a magia acontece!
+            </p>
+            <!-- 3 grãozinhos decorativos inspirados na assinatura da logo -->
+            <div class="flex items-center justify-center gap-1.5 mt-2.5" aria-hidden="true">
+                <span class="w-1.5 h-1.5 rounded-full bg-moss/80"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-forest/70"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-moss/80"></span>
+            </div>
+        </header>
+
+        <!-- Navegação por Abas (Segmented Pill Control) -->
+        <nav aria-label="Alternar entre Check-in e Cadastro" class="bg-sageSoft p-1.5 rounded-full grid grid-cols-2 gap-1 mb-7 border border-moss/25">
+            <button
+                id="tab-checkin"
+                type="button"
+                onclick="switchTab('checkin')"
+                class="py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200 bg-forest text-cream shadow-sm"
+                aria-selected="true"
+            >
+                Fazer Check-in
+            </button>
+            <button
+                id="tab-register"
+                type="button"
+                onclick="switchTab('register')"
+                class="py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200 text-forest/75 hover:text-forest"
+                aria-selected="false"
+            >
+                Novo Cadastro
+            </button>
+        </nav>
+
+        <!-- ========================================================= -->
+        <!-- TELA 1: FAZER CHECK-IN                                    -->
+        <!-- ========================================================= -->
+        <section id="view-checkin" class="space-y-6 animate-fade-up">
+
+            <!-- Cartão de Busca / Confirmação de Check-in -->
+            <div class="bg-white rounded-2xl border border-sand shadow-soft p-6 sm:p-7">
+                <div class="mb-5">
+                    <h2 class="text-lg font-semibold text-forest tracking-tight">
+                        Bem-vindo de volta
+                    </h2>
+                    <p class="text-sm text-charcoal/60 mt-1 leading-relaxed">
+                        Digite seu WhatsApp cadastrado para registrar sua visita e somar pontos no seu cartão.
+                    </p>
+                </div>
+
+                <form id="form-checkin" class="space-y-5" novalidate>
+                    <div>
+                        <label for="checkin-phone" class="block text-xs font-medium uppercase tracking-wider text-forest/80 mb-2">
+                            WhatsApp / Telefone
+                        </label>
+                        <input
+                            id="checkin-phone"
+                            name="phone"
+                            type="tel"
+                            inputmode="numeric"
+                            autocomplete="tel"
+                            placeholder="(00) 00000-0000"
+                            maxlength="15"
+                            required
+                            class="w-full px-4 py-3.5 rounded-xl bg-cream border border-sand text-charcoal text-base placeholder:text-charcoal/35 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                        />
+                    </div>
+
+                    <button
+                        id="btn-checkin-submit"
+                        type="submit"
+                        class="w-full py-3.5 px-6 rounded-full bg-forest hover:bg-forestHover active:scale-[0.99] disabled:opacity-65 disabled:cursor-not-allowed text-cream text-sm font-medium tracking-wide transition-all shadow-pill flex items-center justify-center gap-2"
+                    >
+                        <span>Confirmar Check-in</span>
+                        <svg class="w-4 h-4 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                        </svg>
+                    </button>
+                </form>
+
+                <!-- Aviso amigável caso o telefone não seja encontrado -->
+                <div id="not-found-banner" class="hidden mt-5 p-4 rounded-xl bg-sageSoft/60 border border-moss/30 text-sm text-charcoal/80 animate-fade-up">
+                    <p class="font-medium text-forest">Ainda não encontramos este número por aqui.</p>
+                    <p class="text-xs text-charcoal/65 mt-1">
+                        Que tal criar seu cartão fidelidade agora? Leva menos de 1 minuto.
+                    </p>
+                    <button
+                        type="button"
+                        onclick="goToRegisterWithPhone()"
+                        class="mt-3 text-xs font-semibold text-forest hover:text-forestHover underline underline-offset-4 transition-colors"
+                    >
+                        Ir para Novo Cadastro &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cartão de Feedback & Fidelidade Digital (Exibido após Check-in ou Cadastro) -->
+            <div id="loyalty-result-card" class="hidden bg-white rounded-2xl border border-moss/30 shadow-soft p-6 sm:p-7 animate-fade-up relative overflow-hidden transition-all duration-300">
+                <!-- Detalhe decorativo orgânico no topo do cartão -->
+                <div id="result-top-bar" class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-forest via-moss to-forest transition-all duration-300"></div>
+
+                <!-- Saudação e Badge de Sucesso -->
+                <div class="flex items-start justify-between gap-3 mb-5">
+                    <div>
+                        <div id="result-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sageSoft text-forest text-xs font-medium mb-2.5 transition-colors">
+                            <svg id="result-badge-icon" class="w-3.5 h-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span id="result-badge-text">Check-in confirmado</span>
+                        </div>
+                        <h3 id="result-client-name" class="text-xl font-semibold text-charcoal tracking-tight">
+                            Nome do Cliente
+                        </h3>
+                        <p id="result-subtitle" class="text-xs text-charcoal/60 mt-1">
+                            Você completou 1 de 10 visitas mágicas.
+                        </p>
+                    </div>
+
+                    <!-- Contador numérico limpo -->
+                    <div id="result-count-box" class="text-right shrink-0 bg-sageSoft/70 border border-moss/25 rounded-xl px-3 py-2 transition-colors">
+                        <span id="result-count-display" class="text-lg font-semibold text-forest">1</span>
+                        <span class="text-xs text-forest/55 font-medium">/10</span>
+                    </div>
+                </div>
+
+                <!-- Aviso discreto quando o cliente já fez check-in na data de hoje -->
+                <div id="daily-limit-notice" class="hidden mb-5 px-4 py-3 rounded-xl bg-cream border border-sand text-xs text-charcoal/75 flex items-start gap-2.5 animate-fade-up">
+                    <svg class="w-4 h-4 text-espresso/80 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <p class="leading-relaxed">
+                        Você já registrou seu check-in hoje! Volte amanhã para continuar pontuando.
+                    </p>
+                </div>
+
+                <!-- Grade do Cartão Fidelidade: 10 Círculos (2 linhas x 5 colunas) -->
+                <div class="bg-cream/90 rounded-2xl border border-sand p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3.5">
+                        <span class="text-[11px] uppercase tracking-[0.16em] font-medium text-forest/70">
+                            Cartão Fidelidade Digital
+                        </span>
+                        <!-- Pequeno nó/estrela mística decorativa -->
+                        <svg class="w-4 h-4 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9L12 3z" />
+                        </svg>
+                    </div>
+
+                    <div id="stamps-grid" class="grid grid-cols-5 gap-3 justify-items-center">
+                        <!-- Os 10 círculos são gerados dinamicamente via JS -->
+                    </div>
+                </div>
+
+                <!-- Banner de Recompensa Desbloqueada (Exibido ao completar 10/10) -->
+                <div id="reward-banner" class="hidden mt-5 p-4 rounded-xl bg-cream border border-espresso/30 text-center space-y-3 animate-fade-up">
+                    <div class="space-y-1">
+                        <p class="text-sm font-semibold text-espresso">
+                            ✦ Recompensa Disponível! Roleta de Brindes ✦
+                        </p>
+                        <p class="text-xs text-charcoal/70 leading-relaxed">
+                            Apresente esta tela ao atendente para liberar a roleta encantada e sortear seu brinde.
+                        </p>
+                    </div>
+                    <button
+                        id="btn-redeem-reward"
+                        type="button"
+                        onclick="openPinModal()"
+                        class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-espresso hover:bg-forest text-cream text-xs font-medium tracking-wide transition-all shadow-sm"
+                    >
+                        Resgatar Recompensa
+                    </button>
+                </div>
+
+                <!-- Rodapé informativo do cartão -->
+                <div class="mt-5 pt-4 border-t border-sand/80 flex items-center justify-between text-xs text-charcoal/55">
+                    <span id="result-last-visit">Último registro: agora</span>
+                    <button
+                        type="button"
+                        onclick="resetCheckinView()"
+                        class="text-forest hover:text-forestHover font-medium transition-colors"
+                    >
+                        Novo check-in
+                    </button>
+                </div>
+
+                <!-- Histórico discreto de resgates e visitas acumuladas do cliente -->
+                <div id="client-redemption-history" class="mt-3 pt-3 border-t border-sand/50 text-[11px] text-charcoal/50 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span id="client-redemption-summary">Recompensas resgatadas: 0</span>
+                    <span id="client-last-redemption" class="text-charcoal/45"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TELA 2: NOVO CADASTRO                                     -->
+        <!-- ========================================================= -->
+        <section id="view-register" class="hidden animate-fade-up">
+            <div class="bg-white rounded-2xl border border-sand shadow-soft p-6 sm:p-7">
+                <div class="mb-6">
+                    <h2 class="text-lg font-semibold text-forest tracking-tight">
+                        Crie seu cartão encantado
+                    </h2>
+                    <p class="text-sm text-charcoal/60 mt-1 leading-relaxed">
+                        Preencha seus dados uma única vez para acumular visitas e receber mimos no seu aniversário.
+                    </p>
+                </div>
+
+                <form id="form-register" class="space-y-4" novalidate>
+                    <!-- Nome completo -->
+                    <div>
+                        <label for="reg-name" class="block text-xs font-medium uppercase tracking-wider text-forest/80 mb-1.5">
+                            Nome completo <span class="text-moss">*</span>
+                        </label>
+                        <input
+                            id="reg-name"
+                            name="name"
+                            type="text"
+                            autocomplete="name"
+                            placeholder="Ex.: Clara Monteiro"
+                            required
+                            class="w-full px-4 py-3 rounded-xl bg-cream border border-sand text-charcoal text-sm placeholder:text-charcoal/35 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                        />
+                    </div>
+
+                    <!-- WhatsApp / Telefone -->
+                    <div>
+                        <label for="reg-phone" class="block text-xs font-medium uppercase tracking-wider text-forest/80 mb-1.5">
+                            WhatsApp / Telefone <span class="text-moss">*</span>
+                        </label>
+                        <input
+                            id="reg-phone"
+                            name="phone"
+                            type="tel"
+                            inputmode="numeric"
+                            autocomplete="tel"
+                            placeholder="(00) 00000-0000"
+                            maxlength="15"
+                            required
+                            class="w-full px-4 py-3 rounded-xl bg-cream border border-sand text-charcoal text-sm placeholder:text-charcoal/35 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                        />
+                    </div>
+
+                    <!-- Data de nascimento -->
+                    <div>
+                        <label for="reg-birthdate" class="block text-xs font-medium uppercase tracking-wider text-forest/80 mb-1.5">
+                            Data de nascimento <span class="text-moss">*</span>
+                        </label>
+                        <input
+                            id="reg-birthdate"
+                            name="birthdate"
+                            type="date"
+                            required
+                            class="w-full px-4 py-3 rounded-xl bg-cream border border-sand text-charcoal text-sm focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                        />
+                    </div>
+
+                    <!-- E-mail (opcional) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="reg-email" class="block text-xs font-medium uppercase tracking-wider text-forest/80">
+                                E-mail
+                            </label>
+                            <span class="text-[11px] text-charcoal/40">Opcional</span>
+                        </div>
+                        <input
+                            id="reg-email"
+                            name="email"
+                            type="email"
+                            autocomplete="email"
+                            placeholder="voce@exemplo.com"
+                            class="w-full px-4 py-3 rounded-xl bg-cream border border-sand text-charcoal text-sm placeholder:text-charcoal/35 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                        />
+                    </div>
+
+                    <!-- Bairro e Cidade -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="reg-location" class="block text-xs font-medium uppercase tracking-wider text-forest/80">
+                                Bairro e Cidade
+                            </label>
+                            <span class="text-[11px] text-charcoal/40">Opcional</span>
+                        </div>
+                        <input
+                            id="reg-location"
+                            name="location"
+                            type="text"
+                            placeholder="Ex.: Batel, Curitiba"
+                            class="w-full px-4 py-3 rounded-xl bg-cream border border-sand text-charcoal text-sm placeholder:text-charcoal/35 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                        />
+                    </div>
+
+                    <!-- Botão Principal Pill -->
+                    <div class="pt-3">
+                        <button
+                            id="btn-register-submit"
+                            type="submit"
+                            class="w-full py-3.5 px-6 rounded-full bg-forest hover:bg-forestHover active:scale-[0.99] disabled:opacity-65 disabled:cursor-not-allowed text-cream text-sm font-medium tracking-wide transition-all shadow-pill flex items-center justify-center gap-2"
+                        >
+                            <span>Cadastrar e fazer primeiro Check-in</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- PAINEL: ÁREA DO GESTOR (PROTEGIDO POR PIN)                -->
+    <!-- ========================================================= -->
+    <section id="manager-panel" class="hidden w-full max-w-4xl mx-auto px-5 pt-8 pb-14 flex-grow animate-fade-up">
+        <!-- Barra Superior: Voltar + Título + Botões de Exportação CSV -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
+            <div>
+                <button
+                    type="button"
+                    onclick="closeManagerPanel()"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium text-forest/75 hover:text-forest mb-2 transition-colors"
+                >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 12H5" />
+                        <path d="m12 19-7-7 7-7" />
+                    </svg>
+                    <span>Voltar para o Check-in</span>
+                </button>
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-2xl font-semibold tracking-tight text-forest">Área do Gestor</h2>
+                    <span class="px-2.5 py-0.5 rounded-full bg-sageSoft border border-moss/30 text-[11px] font-medium text-forest">
+                        Café Encantado
+                    </span>
+                </div>
+                <p class="text-xs text-charcoal/60 mt-1">
+                    Acompanhe o desempenho do clube de fidelidade e exporte sua base para análise.
+                </p>
+            </div>
+
+            <!-- Botões de Exportação em CSV (UTF-8 com BOM) -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                    id="btn-export-clients"
+                    type="button"
+                    onclick="exportClientsCSV()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-forest hover:bg-forestHover active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-cream text-xs font-medium transition-all shadow-sm"
+                >
+                    <svg class="w-3.5 h-3.5 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    <span>Exportar Clientes (CSV)</span>
+                </button>
+
+                <button
+                    id="btn-export-history"
+                    type="button"
+                    onclick="exportHistoryCSV()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white hover:bg-sageSoft/70 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-forest border border-moss/40 text-xs font-medium transition-all shadow-sm"
+                >
+                    <svg class="w-3.5 h-3.5 text-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                    </svg>
+                    <span>Exportar Histórico de Visitas (CSV)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4 Cards de Métricas Básicas -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-7">
+            <!-- Card 1: Total de Clientes -->
+            <div class="bg-white rounded-2xl border border-sand shadow-soft p-5 flex flex-col justify-between">
+                <span class="text-[11px] uppercase tracking-[0.14em] font-medium text-charcoal/55">
+                    Clientes cadastrados
+                </span>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="metric-total-clients" class="text-2xl sm:text-3xl font-semibold text-forest tracking-tight">0</span>
+                </div>
+            </div>
+
+            <!-- Card 2: Total de Check-ins (+ Hoje) -->
+            <div class="bg-white rounded-2xl border border-sand shadow-soft p-5 flex flex-col justify-between">
+                <span class="text-[11px] uppercase tracking-[0.14em] font-medium text-charcoal/55">
+                    Check-ins realizados
+                </span>
+                <div class="mt-3 flex items-baseline justify-between gap-2 flex-wrap">
+                    <span id="metric-total-checkins" class="text-2xl sm:text-3xl font-semibold text-forest tracking-tight">0</span>
+                    <span id="metric-today-checkins" class="px-2 py-0.5 rounded-full bg-sageSoft text-forest text-[11px] font-medium">
+                        0 hoje
+                    </span>
+                </div>
+            </div>
+
+            <!-- Card 3: Total de Recompensas Resgatadas -->
+            <div class="bg-white rounded-2xl border border-sand shadow-soft p-5 flex flex-col justify-between">
+                <span class="text-[11px] uppercase tracking-[0.14em] font-medium text-charcoal/55">
+                    Recompensas resgatadas
+                </span>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="metric-total-redemptions" class="text-2xl sm:text-3xl font-semibold text-forest tracking-tight">0</span>
+                </div>
+            </div>
+
+            <!-- Card 4: Clientes com Recompensa Disponível (10/10) -->
+            <div class="bg-white rounded-2xl border border-espresso/25 shadow-soft p-5 flex flex-col justify-between">
+                <span class="text-[11px] uppercase tracking-[0.14em] font-medium text-espresso/75">
+                    Disponíveis (10/10)
+                </span>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <span id="metric-ready-rewards" class="text-2xl sm:text-3xl font-semibold text-espresso tracking-tight">0</span>
+                    <span class="text-[11px] text-charcoal/45">prontos</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card da Tabela de Clientes com Busca -->
+        <div class="bg-white rounded-2xl border border-sand shadow-soft overflow-hidden">
+            <!-- Cabeçalho da Tabela + Campo de Busca -->
+            <div class="p-5 sm:p-6 border-b border-sand flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-semibold text-forest">Base de Clientes</h3>
+                        <span id="manager-sync-status" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-sageSoft text-forest text-[10px] font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-moss"></span>
+                            Nuvem em tempo real
+                        </span>
+                    </div>
+                    <p id="manager-table-count" class="text-xs text-charcoal/55 mt-0.5">
+                        Carregando dados...
+                    </p>
+                </div>
+
+                <!-- Busca por Nome ou Telefone -->
+                <div class="relative w-full sm:w-72">
+                    <svg class="w-4 h-4 text-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                        id="manager-search-input"
+                        type="search"
+                        placeholder="Buscar por nome ou telefone..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream border border-sand text-sm text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/15 transition-all"
+                    />
+                </div>
+            </div>
+
+            <!-- Tabela Responsiva com Scroll Horizontal Suave no Celular -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[720px]">
+                    <thead>
+                        <tr class="bg-cream/80 border-b border-sand text-[11px] uppercase tracking-wider text-forest/70 font-semibold">
+                            <th class="py-3.5 px-5">Cliente &amp; WhatsApp</th>
+                            <th class="py-3.5 px-4">Nascimento &amp; Local</th>
+                            <th class="py-3.5 px-4 text-center">Cartão Atual</th>
+                            <th class="py-3.5 px-4 text-center">Visitas Totais</th>
+                            <th class="py-3.5 px-4 text-center">Resgates</th>
+                            <th class="py-3.5 px-5 text-right">Última Visita</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manager-clients-tbody" class="divide-y divide-sand/70 text-sm">
+                        <!-- Linhas preenchidas dinamicamente via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rodapé Discreto + Acesso à Área do Gestor -->
+    <footer id="app-footer" class="w-full max-w-md mx-auto px-5 pb-8 text-center">
+        <div class="flex items-center justify-center gap-3 mb-3 opacity-60">
+            <span class="h-px w-10 bg-moss/40"></span>
+            <svg class="w-3.5 h-3.5 text-forest" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" />
+            </svg>
+            <span class="h-px w-10 bg-moss/40"></span>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 flex-wrap">
+            <button
+                type="button"
+                onclick="openPinModal('manager')"
+                class="text-xs font-medium text-forest/70 hover:text-forest transition-colors underline underline-offset-4"
+            >
+                Área do Gestor
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modal Minimalista: PIN do Atendente / Gestor -->
+    <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-charcoal/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl border border-sand shadow-soft p-6 animate-fade-up">
+            <div class="text-center mb-5">
+                <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-cream border border-espresso/25 text-espresso mb-3">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                </div>
+                <h3 id="pin-modal-title" class="text-base font-semibold text-charcoal">Confirmar Resgate</h3>
+                <p id="pin-modal-desc" class="text-xs text-charcoal/60 mt-1 leading-relaxed">
+                    Digite o PIN de 4 dígitos do atendente para liberar a roleta de brindes.
+                </p>
+            </div>
+
+            <form id="form-pin-redeem" class="space-y-4" novalidate>
+                <div>
+                    <label for="attendant-pin-input" class="sr-only">PIN do Atendente</label>
+                    <input
+                        id="attendant-pin-input"
+                        type="password"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="4"
+                        autocomplete="one-time-code"
+                        placeholder="••••"
+                        class="w-full px-4 py-3 rounded-xl bg-cream border border-sand text-center text-xl tracking-[0.6em] font-semibold text-charcoal placeholder:text-charcoal/30 focus:outline-none focus:border-espresso focus:ring-2 focus:ring-espresso/15 transition-all"
+                    />
+                    <p id="pin-error-msg" class="hidden text-xs text-red-700 text-center mt-2">
+                        PIN incorreto. Tente novamente.
+                    </p>
+                    <p class="text-[11px] text-charcoal/40 text-center mt-2">
+                        PIN padrão para testes: 1234
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button
+                        type="button"
+                        onclick="closePinModal()"
+                        class="py-2.5 px-4 rounded-full bg-cream hover:bg-sand/70 text-charcoal/75 text-xs font-medium transition-colors"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="submit"
+                        class="py-2.5 px-4 rounded-full bg-espresso hover:bg-forest text-cream text-xs font-medium transition-colors shadow-sm"
+                    >
+                        Confirmar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Minimalista: Roleta Encantada de Brindes -->
+    <div id="wheel-modal" class="hidden fixed inset-0 z-50 bg-charcoal/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl border border-sand shadow-soft p-6 text-center animate-fade-up">
+            <!-- Cabeçalho da Roleta -->
+            <div class="mb-4">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sageSoft text-forest text-[11px] font-semibold uppercase tracking-wider mb-2">
+                    ✦ Sorteio Encantado ✦
+                </span>
+                <h3 class="text-lg font-semibold text-forest tracking-tight">
+                    Gire para ganhar seu brinde
+                </h3>
+                <p id="wheel-client-subtitle" class="text-xs text-charcoal/60 mt-1">
+                    Boa sorte! Sua recompensa de 10 visitas está esperando.
+                </p>
+            </div>
+
+            <!-- Container da Roleta SVG + Ponteiro -->
+            <div class="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 my-4 flex items-center justify-center select-none">
+                <!-- Ponteiro Fixo no Topo -->
+                <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm" aria-hidden="true">
+                    <svg class="w-8 h-9 text-espresso" viewBox="0 0 32 36" fill="currentColor">
+                        <path d="M16 34L4 12C2.5 9.2 4.5 5 8 5H24C27.5 5 29.5 9.2 28 12L16 34Z" stroke="#FAF8F5" stroke-width="2.5" stroke-linejoin="round" />
+                        <circle cx="16" cy="12" r="3" fill="#9fa65d" />
+                    </svg>
+                </div>
+
+                <!-- Aro externo decorativo -->
+                <div class="w-full h-full rounded-full p-1.5 bg-cream border-2 border-sand shadow-inner relative overflow-hidden">
+                    <div id="wheel-rotor" class="wheel-rotor w-full h-full">
+                        <!-- SVG da roleta gerado dinamicamente via JS -->
+                    </div>
+
+                    <!-- Miolo Central Fixo -->
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-cream border-2 border-forest shadow-sm flex items-center justify-center z-10 pointer-events-none">
+                        <svg class="w-5 h-5 text-moss" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card de Resultado do Prêmio (Exibido ao parar a roleta) -->
+            <div id="wheel-prize-result" class="hidden mt-4 p-4 rounded-xl bg-sageSoft/75 border border-moss/40 animate-fade-up">
+                <p class="text-[11px] uppercase tracking-[0.15em] font-semibold text-forest/75">
+                    Brinde Sorteado
+                </p>
+                <p id="wheel-prize-title" class="text-base font-semibold text-forest mt-1 leading-snug">
+                    <!-- Nome do brinde -->
+                </p>
+                <p class="text-[11px] text-charcoal/60 mt-1.5">
+                    Resgate registrado e cartão zerado para seu próximo ciclo!
+                </p>
+            </div>
+
+            <!-- Botões de Ação da Roleta -->
+            <div class="mt-5 space-y-2.5">
+                <button
+                    id="btn-spin-wheel"
+                    type="button"
+                    onclick="spinWheel()"
+                    class="w-full py-3.5 px-6 rounded-full bg-forest hover:bg-forestHover active:scale-[0.99] text-cream text-sm font-medium tracking-wide transition-all shadow-pill"
+                >
+                    Girar Roleta
+                </button>
+
+                <button
+                    id="btn-close-wheel"
+                    type="button"
+                    onclick="closeWheelModal()"
+                    class="hidden w-full py-3 px-6 rounded-full bg-espresso hover:bg-forest text-cream text-sm font-medium tracking-wide transition-all shadow-sm"
+                >
+                    Concluir Resgate
+                </button>
+
+                <button
+                    id="btn-cancel-wheel"
+                    type="button"
+                    onclick="closeWheelModal()"
+                    class="w-full py-2 text-xs text-charcoal/50 hover:text-charcoal transition-colors"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica da Aplicação com Firebase Firestore (SDK Modular v11) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            updateDoc,
+            addDoc,
+            collection,
+            onSnapshot,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =====================================================================
+        // 1. CONFIGURAÇÃO CENTRALIZADA DO FIREBASE
+        // =====================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBzdR_cRD8v6VHNRwP4StQa4ZsPYMrQdWw",
+            authDomain: "fidelidade-cafe-encantado.firebaseapp.com",
+            projectId: "fidelidade-cafe-encantado",
+            storageBucket: "fidelidade-cafe-encantado.firebasestorage.app",
+            messagingSenderId: "956333681459",
+            appId: "1:956333681459:web:f06216c8d5163f3bfd6c46"
+        };
+
+        /**
+         * Verifica se o desenvolvedor já substituiu os placeholders pelas chaves reais do Firebase.
+         */
+        function isFirebaseConfigured() {
+            const values = Object.values(firebaseConfig);
+            return values.every(val =>
+                typeof val === 'string' &&
+                val.trim().length > 0 &&
+                !val.startsWith('SUA_') &&
+                !val.startsWith('SEU_')
+            );
+        }
+
+        let db = null;
+        const firebaseReady = isFirebaseConfigured();
+
+        if (firebaseReady) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+            } catch (err) {
+                console.error('Erro ao inicializar o Firebase:', err);
+            }
+        } else {
+            // Exibe o aviso discreto no topo sem quebrar a interface
+            document.getElementById('firebase-config-banner').classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // 2. CONSTANTES, REGRAS DE NEGÓCIO E ESTADO EM MEMÓRIA
+        // =====================================================================
+        const COLLECTION_CLIENTS = 'clientes';
+        const COLLECTION_HISTORY = 'historico_visitas';
+        const TOTAL_STAMPS = 10;
+        const ATTENDANT_PIN = '1234';
+
+        const WEEKDAYS_PT = [
+            'Domingo',
+            'Segunda-feira',
+            'Terça-feira',
+            'Quarta-feira',
+            'Quinta-feira',
+            'Sexta-feira',
+            'Sábado'
+        ];
+
+        // Opções da Roleta Encantada (5 fatias de 72° cada)
+        const WHEEL_PRIZES = [
+            {
+                id: 'desc_5',
+                line1: '5%',
+                line2: 'de desconto',
+                fullTitle: '5% de desconto na sua compra!',
+                bg: '#1B432C',
+                text: '#FAF8F5'
+            },
+            {
+                id: 'torta_bolo',
+                line1: 'Fatia de',
+                line2: 'Torta / Bolo',
+                fullTitle: 'Leve uma fatia de torta/bolo da sua escolha!',
+                bg: '#3E2723',
+                text: '#FAF8F5'
+            },
+            {
+                id: 'desc_10',
+                line1: '10%',
+                line2: 'de desconto',
+                fullTitle: '10% de desconto na sua compra!',
+                bg: '#9fa65d',
+                text: '#FAF8F5'
+            },
+            {
+                id: 'bebida_gratis',
+                line1: 'Bebida',
+                line2: 'Grátis',
+                fullTitle: 'Você ganhou uma bebida grátis!',
+                bg: '#EAE4DC',
+                text: '#1B432C'
+            },
+            {
+                id: 'desc_15',
+                line1: '15%',
+                line2: 'de desconto',
+                fullTitle: '15% de desconto na sua compra!',
+                bg: '#275A3D',
+                text: '#FAF8F5'
+            }
+        ];
+
+        let activeClient = null;         // Objeto do cliente atualmente exibido no cartão
+        let lastNotFoundPhone = '';      // Guarda telefone digitado para facilitar ida ao cadastro
+        let isWheelSpinning = false;     // Bloqueia fechamento/duplo clique durante o giro
+        let wheelHasSpun = false;        // Garante apenas 1 giro por resgate
+        let currentWheelRotation = 0;    // Rotação acumulada da roleta em graus
+        let pinModalMode = 'redeem';     // Define se o PIN libera a roleta ('redeem') ou o painel ('manager')
+
+        // Cache em tempo real da Área do Gestor (alimentado via onSnapshot do Firestore)
+        let managerClientsCache = [];
+        let managerHistoryCache = [];
+        let managerLoadedFlags = { clients: false, history: false };
+        let unsubscribeClients = null;
+        let unsubscribeHistory = null;
+
+        // =====================================================================
+        // 3. UTILITÁRIOS DE FORMATAÇÃO, LOADING E FEEDBACK
+        // =====================================================================
+
+        function cleanPhone(value) {
+            return String(value || '').replace(/\D/g, '').slice(0, 11);
+        }
+
+        function formatPhone(value) {
+            const digits = cleanPhone(value);
+            if (digits.length === 0) return '';
+            if (digits.length <= 2) return `(${digits}`;
+            if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+            if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+            return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
+        }
+
+        function getLocalDateKey(dateInput = new Date()) {
+            const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+            if (Number.isNaN(d.getTime())) return '';
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getLocalTimeKey(dateInput = new Date()) {
+            const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+            if (Number.isNaN(d.getTime())) return '';
+            const hours = String(d.getHours()).padStart(2, '0');
+            const minutes = String(d.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        function formatDateBrFromKey(dateKey) {
+            if (!dateKey || !String(dateKey).includes('-')) return '—';
+            const [year, month, day] = String(dateKey).split('-');
+            if (!year || !month || !day) return dateKey;
+            return `${day}/${month}/${year}`;
+        }
+
+        function formatTimestamp(isoOrDate) {
+            if (!isoOrDate) return 'agora';
+            try {
+                const date = isoOrDate.toDate ? isoOrDate.toDate() : new Date(isoOrDate);
+                if (Number.isNaN(date.getTime())) return 'agora';
+                return date.toLocaleString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch {
+                return 'agora';
+            }
+        }
+
+        /**
+         * Alterna o estado de carregamento (spinner + texto) e desabilita o botão para evitar cliques duplos.
+         */
+        function setButtonLoading(button, isLoading, loadingText = 'Carregando...') {
+            if (!button) return;
+            if (isLoading) {
+                if (!button.dataset.originalHtml) {
+                    button.dataset.originalHtml = button.innerHTML;
+                }
+                button.disabled = true;
+                button.innerHTML = `
+                    <svg class="w-4 h-4 animate-spin text-current shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                    </svg>
+                    <span>${loadingText}</span>
+                `;
+            } else {
+                button.disabled = false;
+                if (button.dataset.originalHtml) {
+                    button.innerHTML = button.dataset.originalHtml;
+                }
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-forest text-cream border-forestHover',
+                error: 'bg-white text-charcoal border-red-200',
+                info: 'bg-white text-charcoal border-moss/40'
+            };
+
+            const icon = type === 'success'
+                ? `<svg class="w-4 h-4 text-moss shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                : `<svg class="w-4 h-4 text-forest/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-soft text-xs sm:text-sm font-medium animate-fade-up ${styles[type] || styles.info}`;
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3600);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /**
+         * Garante que o Firestore está pronto antes de disparar operações na nuvem.
+         */
+        function ensureFirebaseReady() {
+            if (!db) {
+                showToast('Configure suas chaves do Firebase no código para salvar e consultar dados na nuvem.', 'info');
+                return false;
+            }
+            return true;
+        }
+
+        // =====================================================================
+        // 4. OPERAÇÕES NO FIREBASE FIRESTORE (COLEÇÕES: clientes & historico_visitas)
+        // =====================================================================
+
+        /**
+         * Registra um evento na coleção `historico_visitas` com ID automático e serverTimestamp.
+         */
+        async function recordHistoryEvent({ tipoEvento, nomeCliente, telefone, brindeSorteado = '' }) {
+            const now = new Date();
+            const eventPayload = {
+                data: getLocalDateKey(now),
+                hora: getLocalTimeKey(now),
+                dia_da_semana: WEEKDAYS_PT[now.getDay()],
+                tipo_evento: tipoEvento,
+                nome_cliente: nomeCliente,
+                telefone: telefone,
+                brinde_sorteado: brindeSorteado,
+                timestamp: serverTimestamp()
+            };
+
+            await addDoc(collection(db, COLLECTION_HISTORY), eventPayload);
+        }
+
+        // =====================================================================
+        // 5. NAVEGAÇÃO ENTRE ABAS
+        // =====================================================================
+
+        function switchTab(tabName) {
+            const tabCheckin = document.getElementById('tab-checkin');
+            const tabRegister = document.getElementById('tab-register');
+            const viewCheckin = document.getElementById('view-checkin');
+            const viewRegister = document.getElementById('view-register');
+
+            const activeClasses = ['bg-forest', 'text-cream', 'shadow-sm'];
+            const inactiveClasses = ['text-forest/75', 'hover:text-forest'];
+
+            if (tabName === 'checkin') {
+                viewCheckin.classList.remove('hidden');
+                viewRegister.classList.add('hidden');
+
+                tabCheckin.classList.add(...activeClasses);
+                tabCheckin.classList.remove(...inactiveClasses);
+                tabCheckin.setAttribute('aria-selected', 'true');
+
+                tabRegister.classList.remove(...activeClasses);
+                tabRegister.classList.add(...inactiveClasses);
+                tabRegister.setAttribute('aria-selected', 'false');
+            } else {
+                viewRegister.classList.remove('hidden');
+                viewCheckin.classList.add('hidden');
+
+                tabRegister.classList.add(...activeClasses);
+                tabRegister.classList.remove(...inactiveClasses);
+                tabRegister.setAttribute('aria-selected', 'true');
+
+                tabCheckin.classList.remove(...activeClasses);
+                tabCheckin.classList.add(...inactiveClasses);
+                tabCheckin.setAttribute('aria-selected', 'false');
+            }
+        }
+
+        function goToRegisterWithPhone() {
+            const regPhoneInput = document.getElementById('reg-phone');
+            if (lastNotFoundPhone) {
+                regPhoneInput.value = formatPhone(lastNotFoundPhone);
+            }
+            document.getElementById('not-found-banner').classList.add('hidden');
+            switchTab('register');
+            document.getElementById('reg-name').focus();
+        }
+
+        // =====================================================================
+        // 6. RENDERIZAÇÃO DO CARTÃO FIDELIDADE (10 CÍRCULOS)
+        // =====================================================================
+
+        function renderLoyaltyCard(client, options = {}) {
+            const {
+                isNewRegistration = false,
+                alreadyCheckedInToday = false,
+                justRedeemed = false,
+                animateLastStamp = true
+            } = options;
+
+            activeClient = { ...client };
+
+            const resultCard = document.getElementById('loyalty-result-card');
+            const topBar = document.getElementById('result-top-bar');
+            const badge = document.getElementById('result-badge');
+            const badgeIcon = document.getElementById('result-badge-icon');
+            const badgeText = document.getElementById('result-badge-text');
+            const clientNameEl = document.getElementById('result-client-name');
+            const subtitleEl = document.getElementById('result-subtitle');
+            const countBox = document.getElementById('result-count-box');
+            const countDisplayEl = document.getElementById('result-count-display');
+            const dailyLimitNotice = document.getElementById('daily-limit-notice');
+            const stampsGrid = document.getElementById('stamps-grid');
+            const rewardBanner = document.getElementById('reward-banner');
+            const lastVisitEl = document.getElementById('result-last-visit');
+            const redemptionSummaryEl = document.getElementById('client-redemption-summary');
+            const lastRedemptionEl = document.getElementById('client-last-redemption');
+
+            const currentStamps = client.cartao_atual || 0;
+            const isRewardReady = currentStamps >= TOTAL_STAMPS;
+            const remaining = Math.max(0, TOTAL_STAMPS - currentStamps);
+
+            // Visual de destaque sutil em tom café quando o cliente atinge 10/10
+            if (isRewardReady) {
+                resultCard.classList.remove('border-moss/30');
+                resultCard.classList.add('border-espresso/60', 'ring-1', 'ring-espresso/15');
+                topBar.className = 'absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-espresso via-moss to-espresso transition-all duration-300';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-espresso text-cream text-xs font-medium mb-2.5 transition-colors';
+                badgeIcon.classList.remove('text-forest');
+                badgeIcon.classList.add('text-moss');
+                countBox.className = 'text-right shrink-0 bg-cream border border-espresso/30 rounded-xl px-3 py-2 transition-colors';
+                badgeText.textContent = 'Recompensa Disponível!';
+            } else {
+                resultCard.classList.remove('border-espresso/60', 'ring-1', 'ring-espresso/15');
+                resultCard.classList.add('border-moss/30');
+                topBar.className = 'absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-forest via-moss to-forest transition-all duration-300';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sageSoft text-forest text-xs font-medium mb-2.5 transition-colors';
+                badgeIcon.classList.remove('text-moss');
+                badgeIcon.classList.add('text-forest');
+                countBox.className = 'text-right shrink-0 bg-sageSoft/70 border border-moss/25 rounded-xl px-3 py-2 transition-colors';
+
+                if (justRedeemed) {
+                    badgeText.textContent = 'Recompensa resgatada';
+                } else if (isNewRegistration) {
+                    badgeText.textContent = 'Cadastro & 1º check-in concluídos';
+                } else if (alreadyCheckedInToday) {
+                    badgeText.textContent = 'Check-in de hoje já registrado';
+                } else {
+                    badgeText.textContent = 'Check-in confirmado';
+                }
+            }
+
+            // Exibe ou oculta o aviso discreto de trava diária
+            if (alreadyCheckedInToday && !isRewardReady) {
+                dailyLimitNotice.classList.remove('hidden');
+            } else {
+                dailyLimitNotice.classList.add('hidden');
+            }
+
+            clientNameEl.textContent = client.nome || 'Cliente';
+            countDisplayEl.textContent = currentStamps;
+
+            if (isRewardReady) {
+                subtitleEl.textContent = 'Você completou todos os 10 círculos deste cartão!';
+                rewardBanner.classList.remove('hidden');
+            } else if (currentStamps === 0) {
+                subtitleEl.textContent = 'Novo cartão iniciado! Volte para somar sua próxima visita.';
+                rewardBanner.classList.add('hidden');
+            } else if (remaining === 1) {
+                subtitleEl.textContent = 'Falta apenas 1 visita para sua recompensa encantada.';
+                rewardBanner.classList.add('hidden');
+            } else {
+                subtitleEl.textContent = `Você completou ${currentStamps} de ${TOTAL_STAMPS} visitas. Faltam ${remaining} para sua recompensa.`;
+                rewardBanner.classList.add('hidden');
+            }
+
+            // Monta os 10 círculos do cartão fidelidade
+            stampsGrid.innerHTML = '';
+            for (let i = 1; i <= TOTAL_STAMPS; i++) {
+                const isFilled = i <= currentStamps;
+                const isLatest = animateLastStamp && i === currentStamps;
+                const isTenth = i === TOTAL_STAMPS;
+
+                const circle = document.createElement('div');
+
+                if (isFilled) {
+                    const bgStyle = isTenth ? 'bg-espresso border-espresso text-cream' : 'bg-moss border-moss text-white';
+                    circle.className = `w-11 h-11 sm:w-12 sm:h-12 rounded-full border flex items-center justify-center transition-all ${bgStyle} ${isLatest ? 'animate-stamp shadow-sm' : ''}`;
+                    circle.setAttribute('aria-label', `Check-in ${i} concluído`);
+
+                    circle.innerHTML = isTenth
+                        ? `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>`
+                        : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+                } else {
+                    circle.className = `w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-dashed ${isTenth ? 'border-forest/50 bg-sageSoft/70 text-forest' : 'border-moss/35 bg-white text-forest/45'} flex items-center justify-center text-xs font-medium`;
+                    circle.setAttribute('aria-label', `Espaço ${i} disponível`);
+
+                    circle.innerHTML = isTenth
+                        ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/></svg>`
+                        : `<span>${i}</span>`;
+                }
+
+                stampsGrid.appendChild(circle);
+            }
+
+            if (client.ultimo_registro_iso) {
+                lastVisitEl.textContent = `Último registro: ${formatTimestamp(client.ultimo_registro_iso)}`;
+            } else if (client.ultima_visita) {
+                lastVisitEl.textContent = `Última visita: ${formatDateBrFromKey(client.ultima_visita)}`;
+            } else {
+                lastVisitEl.textContent = 'Último registro: agora';
+            }
+
+            // Histórico discreto de resgates e visitas acumuladas
+            const redeemedCount = client.recompensas_resgatadas || 0;
+            const totalVisits = client.visitas_totais || currentStamps;
+            redemptionSummaryEl.textContent = `Recompensas resgatadas: ${redeemedCount} • Visitas totais: ${totalVisits}`;
+
+            if (client.ultimo_resgate_iso) {
+                lastRedemptionEl.textContent = client.ultimo_brinde
+                    ? `Último resgate: ${formatTimestamp(client.ultimo_resgate_iso)} (${client.ultimo_brinde})`
+                    : `Último resgate: ${formatTimestamp(client.ultimo_resgate_iso)}`;
+            } else {
+                lastRedemptionEl.textContent = '';
+            }
+
+            resultCard.classList.remove('hidden');
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function resetCheckinView() {
+            activeClient = null;
+            document.getElementById('loyalty-result-card').classList.add('hidden');
+            const phoneInput = document.getElementById('checkin-phone');
+            phoneInput.value = '';
+            phoneInput.focus();
+        }
+
+        // =====================================================================
+        // 7. FLUXO DE RESGATE COM PIN DO ATENDENTE E ROLETA ENCANTADA
+        // =====================================================================
+
+        function openPinModal(mode = 'redeem') {
+            if (mode === 'redeem' && !activeClient) return;
+            pinModalMode = mode;
+
+            const titleEl = document.getElementById('pin-modal-title');
+            const descEl = document.getElementById('pin-modal-desc');
+
+            if (mode === 'manager') {
+                titleEl.textContent = 'Área do Gestor';
+                descEl.textContent = 'Digite o PIN de 4 dígitos para acessar métricas e exportação de dados.';
+            } else {
+                titleEl.textContent = 'Confirmar Resgate';
+                descEl.textContent = 'Digite o PIN de 4 dígitos do atendente para liberar a roleta de brindes.';
+            }
+
+            const pinInput = document.getElementById('attendant-pin-input');
+            const pinError = document.getElementById('pin-error-msg');
+            pinInput.value = '';
+            pinError.classList.add('hidden');
+            document.getElementById('pin-modal').classList.remove('hidden');
+            setTimeout(() => pinInput.focus(), 60);
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+        }
+
+        function buildWheelSvg() {
+            const container = document.getElementById('wheel-rotor');
+            const count = WHEEL_PRIZES.length;
+            const sliceAngle = 360 / count;
+            const cx = 150;
+            const cy = 150;
+            const r = 148;
+            const toRad = deg => (deg * Math.PI) / 180;
+
+            let slicesMarkup = '';
+            WHEEL_PRIZES.forEach((prize, index) => {
+                const startDeg = index * sliceAngle - 90;
+                const endDeg = (index + 1) * sliceAngle - 90;
+                const x1 = cx + r * Math.cos(toRad(startDeg));
+                const y1 = cy + r * Math.sin(toRad(startDeg));
+                const x2 = cx + r * Math.cos(toRad(endDeg));
+                const y2 = cy + r * Math.sin(toRad(endDeg));
+
+                const pathData = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+                const textRotation = index * sliceAngle + sliceAngle / 2;
+
+                slicesMarkup += `
+                    <g>
+                        <path d="${pathData}" fill="${prize.bg}" stroke="#FAF8F5" stroke-width="2.2" />
+                        <text
+                            x="${cx}"
+                            y="58"
+                            fill="${prize.text}"
+                            font-family="Inter, sans-serif"
+                            font-size="11.5"
+                            font-weight="600"
+                            text-anchor="middle"
+                            transform="rotate(${textRotation}, ${cx}, ${cy})"
+                        >
+                            <tspan x="${cx}" dy="0">${prize.line1}</tspan>
+                            <tspan x="${cx}" dy="14" font-size="10.5" font-weight="500">${prize.line2}</tspan>
+                        </text>
+                    </g>
+                `;
+            });
+
+            container.innerHTML = `
+                <svg viewBox="0 0 300 300" class="w-full h-full block" role="img" aria-label="Roleta de brindes do Café Encantado">
+                    ${slicesMarkup}
+                </svg>
+            `;
+        }
+
+        function openWheelModal() {
+            if (!activeClient) return;
+
+            const firstName = (activeClient.nome || 'Cliente').split(' ')[0];
+            isWheelSpinning = false;
+            wheelHasSpun = false;
+
+            const rotor = document.getElementById('wheel-rotor');
+            rotor.style.transition = 'none';
+            currentWheelRotation = 0;
+            rotor.style.transform = 'rotate(0deg)';
+            buildWheelSvg();
+
+            requestAnimationFrame(() => {
+                rotor.style.transition = '';
+            });
+
+            document.getElementById('wheel-client-subtitle').textContent = `Boa sorte, ${firstName}! Toque abaixo para girar a roleta.`;
+            document.getElementById('wheel-prize-result').classList.add('hidden');
+
+            const spinBtn = document.getElementById('btn-spin-wheel');
+            spinBtn.classList.remove('hidden');
+            spinBtn.disabled = false;
+            spinBtn.textContent = 'Girar Roleta';
+
+            document.getElementById('btn-close-wheel').classList.add('hidden');
+            document.getElementById('btn-cancel-wheel').classList.remove('hidden');
+            document.getElementById('wheel-modal').classList.remove('hidden');
+        }
+
+        function spinWheel() {
+            if (isWheelSpinning || wheelHasSpun || !activeClient) return;
+            if (!ensureFirebaseReady()) return;
+
+            isWheelSpinning = true;
+            wheelHasSpun = true;
+
+            const spinBtn = document.getElementById('btn-spin-wheel');
+            const cancelBtn = document.getElementById('btn-cancel-wheel');
+            spinBtn.disabled = true;
+            spinBtn.textContent = 'Sorteando brinde...';
+            cancelBtn.classList.add('hidden');
+
+            const winningIndex = Math.floor(Math.random() * WHEEL_PRIZES.length);
+            const winningPrize = WHEEL_PRIZES[winningIndex];
+
+            const sliceAngle = 360 / WHEEL_PRIZES.length;
+            const sliceCenter = winningIndex * sliceAngle + sliceAngle / 2;
+            const randomOffset = (Math.random() - 0.5) * (sliceAngle * 0.45);
+            const targetAngle = (360 - (sliceCenter + randomOffset) + 360) % 360;
+
+            currentWheelRotation = 360 * 6 + targetAngle;
+            const rotor = document.getElementById('wheel-rotor');
+            rotor.style.transform = `rotate(${currentWheelRotation}deg)`;
+
+            setTimeout(async () => {
+                const saved = await executeRewardRedemption(winningPrize);
+                isWheelSpinning = false;
+
+                if (saved) {
+                    document.getElementById('wheel-prize-title').textContent = winningPrize.fullTitle;
+                    document.getElementById('wheel-prize-result').classList.remove('hidden');
+                    spinBtn.classList.add('hidden');
+                    document.getElementById('btn-close-wheel').classList.remove('hidden');
+                } else {
+                    // Em caso de falha de rede, libera nova tentativa segura
+                    wheelHasSpun = false;
+                    spinBtn.disabled = false;
+                    spinBtn.textContent = 'Tentar novamente';
+                    cancelBtn.classList.remove('hidden');
+                }
+            }, 4700);
+        }
+
+        function closeWheelModal() {
+            if (isWheelSpinning) return;
+            document.getElementById('wheel-modal').classList.add('hidden');
+        }
+
+        /**
+         * Zera `cartao_atual` no Firestore, mantém `visitas_totais` e registra o evento na coleção `historico_visitas`.
+         */
+        async function executeRewardRedemption(prize) {
+            if (!activeClient || !ensureFirebaseReady()) return false;
+
+            const nowIso = new Date().toISOString();
+            const prizeTitle = prize ? prize.fullTitle : 'Brinde Café Encantado';
+            const updatedRewardsCount = (activeClient.recompensas_resgatadas || 0) + 1;
+
+            try {
+                const clientRef = doc(db, COLLECTION_CLIENTS, activeClient.telefone);
+                await updateDoc(clientRef, {
+                    cartao_atual: 0,
+                    recompensas_resgatadas: updatedRewardsCount,
+                    ultimo_resgate_iso: nowIso,
+                    ultimo_brinde: prizeTitle
+                });
+
+                await recordHistoryEvent({
+                    tipoEvento: 'resgate',
+                    nomeCliente: activeClient.nome,
+                    telefone: activeClient.telefone,
+                    brindeSorteado: prizeTitle
+                });
+
+                const updatedClient = {
+                    ...activeClient,
+                    cartao_atual: 0,
+                    recompensas_resgatadas: updatedRewardsCount,
+                    ultimo_resgate_iso: nowIso,
+                    ultimo_brinde: prizeTitle
+                };
+
+                renderLoyaltyCard(updatedClient, { justRedeemed: true, animateLastStamp: false });
+                showToast(`Parabéns! Brinde sorteado: ${prizeTitle}`, 'success');
+                return true;
+            } catch (err) {
+                console.error('Erro ao registrar resgate no Firestore:', err);
+                showToast('Erro de conexão ao salvar o resgate. Verifique sua internet e tente novamente.', 'error');
+                return false;
+            }
+        }
+
+        // Validação do PIN -> libera a Roleta Encantada ou a Área do Gestor
+        document.getElementById('form-pin-redeem').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pinInput = document.getElementById('attendant-pin-input');
+            const pinError = document.getElementById('pin-error-msg');
+
+            if (pinInput.value.trim() !== ATTENDANT_PIN) {
+                pinError.classList.remove('hidden');
+                pinInput.value = '';
+                pinInput.focus();
+                return;
+            }
+
+            const currentMode = pinModalMode;
+            closePinModal();
+
+            if (currentMode === 'manager') {
+                openManagerPanel();
+            } else {
+                openWheelModal();
+            }
+        });
+
+        // =====================================================================
+        // 8. EVENTOS DE FORMULÁRIO ASSÍNCRONOS (CHECK-IN E NOVO CADASTRO)
+        // =====================================================================
+
+        // Aplica máscara em tempo real nos dois campos de telefone
+        ['checkin-phone', 'reg-phone'].forEach(id => {
+            const input = document.getElementById(id);
+            input.addEventListener('input', (e) => {
+                e.target.value = formatPhone(e.target.value);
+            });
+        });
+
+        // Submissão: Fazer Check-in (Busca e atualização na nuvem)
+        document.getElementById('form-checkin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const phoneInput = document.getElementById('checkin-phone');
+            const submitBtn = document.getElementById('btn-checkin-submit');
+            const notFoundBanner = document.getElementById('not-found-banner');
+            const normalizedPhone = cleanPhone(phoneInput.value);
+
+            if (normalizedPhone.length < 10) {
+                showToast('Digite um WhatsApp válido com DDD.', 'error');
+                phoneInput.focus();
+                return;
+            }
+
+            if (!ensureFirebaseReady()) return;
+
+            setButtonLoading(submitBtn, true, 'Buscando...');
+
+            try {
+                const clientRef = doc(db, COLLECTION_CLIENTS, normalizedPhone);
+                const clientSnap = await getDoc(clientRef);
+
+                if (!clientSnap.exists()) {
+                    lastNotFoundPhone = normalizedPhone;
+                    notFoundBanner.classList.remove('hidden');
+                    document.getElementById('loyalty-result-card').classList.add('hidden');
+                    showToast('Número não encontrado no clube.', 'info');
+                    return;
+                }
+
+                notFoundBanner.classList.add('hidden');
+                const client = { telefone: clientSnap.id, ...clientSnap.data() };
+                const todayKey = getLocalDateKey(new Date());
+
+                // Se o cartão já estava em 10/10, mantém em destaque e solicita validação do resgate
+                if ((client.cartao_atual || 0) >= TOTAL_STAMPS) {
+                    renderLoyaltyCard(client, { animateLastStamp: false });
+                    showToast(`${(client.nome || 'Cliente').split(' ')[0]}, sua recompensa já está disponível para resgate!`, 'info');
+                    return;
+                }
+
+                // TRAVA DIÁRIA: bloqueia mais de 1 check-in por dia (YYYY-MM-DD) pelo mesmo telefone
+                if (client.ultima_visita === todayKey) {
+                    renderLoyaltyCard(client, { alreadyCheckedInToday: true, animateLastStamp: false });
+                    showToast('Você já registrou seu check-in hoje! Volte amanhã para continuar pontuando.', 'info');
+                    return;
+                }
+
+                // Atualiza o botão para indicar gravação do check-in
+                setButtonLoading(submitBtn, true, 'Salvando...');
+
+                const nowIso = new Date().toISOString();
+                const updatedStamps = (client.cartao_atual || 0) + 1;
+                const updatedTotalVisits = (client.visitas_totais || 0) + 1;
+
+                await updateDoc(clientRef, {
+                    cartao_atual: updatedStamps,
+                    visitas_totais: updatedTotalVisits,
+                    ultima_visita: todayKey,
+                    ultimo_registro_iso: nowIso
+                });
+
+                await recordHistoryEvent({
+                    tipoEvento: 'check-in',
+                    nomeCliente: client.nome,
+                    telefone: normalizedPhone
+                });
+
+                const updatedClient = {
+                    ...client,
+                    cartao_atual: updatedStamps,
+                    visitas_totais: updatedTotalVisits,
+                    ultima_visita: todayKey,
+                    ultimo_registro_iso: nowIso
+                };
+
+                renderLoyaltyCard(updatedClient, { animateLastStamp: true });
+
+                if (updatedStamps >= TOTAL_STAMPS) {
+                    showToast(`Parabéns, ${(client.nome || '').split(' ')[0]}! Você completou 10 visitas e desbloqueou sua recompensa!`, 'success');
+                } else {
+                    showToast(`Check-in registrado para ${(client.nome || '').split(' ')[0]}!`, 'success');
+                }
+            } catch (err) {
+                console.error('Erro no check-in (Firestore):', err);
+                showToast('Não foi possível conectar ao servidor. Tente novamente em instantes.', 'error');
+            } finally {
+                setButtonLoading(submitBtn, false);
+            }
+        });
+
+        // Submissão: Novo Cadastro + Primeiro Check-in (Salvo no Firestore)
+        document.getElementById('form-register').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('btn-register-submit');
+            const nome = document.getElementById('reg-name').value.trim();
+            const telefone = cleanPhone(document.getElementById('reg-phone').value);
+            const dataNascimento = document.getElementById('reg-birthdate').value;
+            const email = document.getElementById('reg-email').value.trim();
+            const bairroCidade = document.getElementById('reg-location').value.trim();
+
+            if (!nome || nome.length < 2) {
+                showToast('Por favor, informe seu nome completo.', 'error');
+                document.getElementById('reg-name').focus();
+                return;
+            }
+
+            if (telefone.length < 10) {
+                showToast('Informe um WhatsApp válido com DDD.', 'error');
+                document.getElementById('reg-phone').focus();
+                return;
+            }
+
+            if (!dataNascimento) {
+                showToast('Informe sua data de nascimento.', 'error');
+                document.getElementById('reg-birthdate').focus();
+                return;
+            }
+
+            if (!ensureFirebaseReady()) return;
+
+            setButtonLoading(submitBtn, true, 'Salvando...');
+
+            try {
+                const clientRef = doc(db, COLLECTION_CLIENTS, telefone);
+                const existingSnap = await getDoc(clientRef);
+
+                if (existingSnap.exists()) {
+                    showToast('Este WhatsApp já está cadastrado! Faça check-in na aba ao lado.', 'info');
+                    document.getElementById('checkin-phone').value = formatPhone(telefone);
+                    switchTab('checkin');
+                    return;
+                }
+
+                const nowIso = new Date().toISOString();
+                const todayKey = getLocalDateKey(nowIso);
+
+                const newClientDoc = {
+                    nome,
+                    telefone,
+                    email: email || '',
+                    data_nascimento: dataNascimento,
+                    bairro_cidade: bairroCidade || '',
+                    cartao_atual: 1,
+                    visitas_totais: 1,
+                    recompensas_resgatadas: 0,
+                    ultima_visita: todayKey,
+                    ultimo_registro_iso: nowIso,
+                    data_cadastro: nowIso
+                };
+
+                await setDoc(clientRef, newClientDoc);
+
+                await recordHistoryEvent({
+                    tipoEvento: 'check-in',
+                    nomeCliente: nome,
+                    telefone
+                });
+
+                e.target.reset();
+                document.getElementById('checkin-phone').value = formatPhone(telefone);
+                document.getElementById('not-found-banner').classList.add('hidden');
+                switchTab('checkin');
+                renderLoyaltyCard(newClientDoc, { isNewRegistration: true, animateLastStamp: true });
+                showToast(`Bem-vindo(a), ${nome.split(' ')[0]}! Primeiro check-in concluído.`, 'success');
+            } catch (err) {
+                console.error('Erro ao salvar novo cadastro (Firestore):', err);
+                showToast('Erro de conexão ao salvar seu cadastro. Tente novamente.', 'error');
+            } finally {
+                setButtonLoading(submitBtn, false);
+            }
+        });
+
+        // =====================================================================
+        // 9. ÁREA DO GESTOR: TEMPO REAL (FIRESTORE), BUSCA E EXPORTAÇÃO EM CSV
+        // =====================================================================
+
+        function stopManagerListeners() {
+            if (typeof unsubscribeClients === 'function') {
+                unsubscribeClients();
+                unsubscribeClients = null;
+            }
+            if (typeof unsubscribeHistory === 'function') {
+                unsubscribeHistory();
+                unsubscribeHistory = null;
+            }
+        }
+
+        function openManagerPanel() {
+            document.getElementById('client-main').classList.add('hidden');
+            document.getElementById('app-footer').classList.add('hidden');
+            document.getElementById('manager-panel').classList.remove('hidden');
+
+            const searchInput = document.getElementById('manager-search-input');
+            searchInput.value = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            startManagerRealtimeSync();
+        }
+
+        function closeManagerPanel() {
+            stopManagerListeners();
+            document.getElementById('manager-panel').classList.add('hidden');
+            document.getElementById('client-main').classList.remove('hidden');
+            document.getElementById('app-footer').classList.remove('hidden');
+            switchTab('checkin');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Conecta listeners em tempo real nas coleções `clientes` e `historico_visitas`.
+         */
+        function startManagerRealtimeSync() {
+            stopManagerListeners();
+            const syncBadge = document.getElementById('manager-sync-status');
+            const tbody = document.getElementById('manager-clients-tbody');
+            const countLabel = document.getElementById('manager-table-count');
+
+            if (!db) {
+                syncBadge.classList.add('hidden');
+                managerClientsCache = [];
+                managerHistoryCache = [];
+                countLabel.textContent = 'Firebase não configurado';
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 px-5 text-center text-xs text-charcoal/55">
+                            Configure suas chaves do Firebase no código para visualizar os clientes e métricas da nuvem.
+                        </td>
+                    </tr>
+                `;
+                renderManagerDashboard('');
+                return;
+            }
+
+            managerLoadedFlags = { clients: false, history: false };
+            countLabel.textContent = 'Carregando dados da nuvem...';
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="py-10 px-5 text-center text-xs text-charcoal/50">
+                        Carregando base de clientes do Firestore...
+                    </td>
+                </tr>
+            `;
+
+            // Listener 1: Coleção `clientes`
+            unsubscribeClients = onSnapshot(
+                collection(db, COLLECTION_CLIENTS),
+                (snapshot) => {
+                    managerClientsCache = snapshot.docs.map(d => ({
+                        telefone: d.id,
+                        ...d.data()
+                    }));
+                    managerLoadedFlags.clients = true;
+                    syncBadge.classList.remove('hidden');
+                    const currentQuery = document.getElementById('manager-search-input').value;
+                    renderManagerDashboard(currentQuery);
+                },
+                (err) => {
+                    console.error('Erro ao carregar coleção clientes:', err);
+                    showToast('Não foi possível carregar os clientes da nuvem. Verifique as regras do Firestore.', 'error');
+                    countLabel.textContent = 'Erro ao carregar clientes';
+                }
+            );
+
+            // Listener 2: Coleção `historico_visitas`
+            unsubscribeHistory = onSnapshot(
+                collection(db, COLLECTION_HISTORY),
+                (snapshot) => {
+                    managerHistoryCache = snapshot.docs.map(d => ({
+                        id: d.id,
+                        ...d.data()
+                    }));
+                    managerLoadedFlags.history = true;
+                    const currentQuery = document.getElementById('manager-search-input').value;
+                    renderManagerDashboard(currentQuery);
+                },
+                (err) => {
+                    console.error('Erro ao carregar histórico de visitas:', err);
+                    showToast('Não foi possível carregar o histórico de visitas da nuvem.', 'error');
+                }
+            );
+        }
+
+        function renderManagerDashboard(searchQuery = '') {
+            const clients = managerClientsCache;
+            const history = managerHistoryCache;
+            const todayKey = getLocalDateKey(new Date());
+
+            // 1. Cálculo das 4 métricas principais
+            const totalClients = clients.length;
+            const readyRewards = clients.filter(c => (c.cartao_atual || 0) >= TOTAL_STAMPS).length;
+
+            // Soma de visitas totais e check-ins de hoje (usa historico_visitas com fallback para clientes)
+            const checkinEvents = history.filter(ev => ev.tipo_evento === 'check-in');
+            const redemptionEvents = history.filter(ev => ev.tipo_evento === 'resgate');
+
+            const totalCheckinsFromClients = clients.reduce((acc, c) => acc + (c.visitas_totais || 0), 0);
+            const totalCheckins = Math.max(checkinEvents.length, totalCheckinsFromClients);
+            const todayCheckins = checkinEvents.filter(ev => ev.data === todayKey).length;
+
+            const totalRedemptionsFromClients = clients.reduce((acc, c) => acc + (c.recompensas_resgatadas || 0), 0);
+            const totalRedemptions = Math.max(redemptionEvents.length, totalRedemptionsFromClients);
+
+            document.getElementById('metric-total-clients').textContent = totalClients;
+            document.getElementById('metric-total-checkins').textContent = totalCheckins;
+            document.getElementById('metric-today-checkins').textContent = `${todayCheckins} hoje`;
+            document.getElementById('metric-total-redemptions').textContent = totalRedemptions;
+            document.getElementById('metric-ready-rewards').textContent = readyRewards;
+
+            if (!db) return;
+
+            // 2. Filtro de busca por nome ou telefone
+            const normalizedQuery = searchQuery.trim().toLowerCase();
+            const digitsQuery = cleanPhone(searchQuery);
+
+            const filteredClients = clients
+                .filter(c => {
+                    if (!normalizedQuery) return true;
+                    const nameMatch = (c.nome || '').toLowerCase().includes(normalizedQuery);
+                    const formattedPhoneMatch = formatPhone(c.telefone).toLowerCase().includes(normalizedQuery);
+                    const digitsMatch = digitsQuery.length > 0 && (c.telefone || '').includes(digitsQuery);
+                    return nameMatch || formattedPhoneMatch || digitsMatch;
+                })
+                .sort((a, b) => {
+                    const lastA = a.ultimo_registro_iso || a.ultima_visita || a.data_cadastro || '';
+                    const lastB = b.ultimo_registro_iso || b.ultima_visita || b.data_cadastro || '';
+                    return String(lastB).localeCompare(String(lastA));
+                });
+
+            const countLabel = document.getElementById('manager-table-count');
+            countLabel.textContent = `${filteredClients.length} ${filteredClients.length === 1 ? 'cliente listado' : 'clientes listados'}${normalizedQuery ? ' (filtrado)' : ''}`;
+
+            // 3. Renderização da tabela
+            const tbody = document.getElementById('manager-clients-tbody');
+
+            if (filteredClients.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 px-5 text-center text-xs text-charcoal/50">
+                            ${clients.length === 0
+                                ? 'Nenhum cliente cadastrado ainda. Os registros aparecerão aqui em tempo real.'
+                                : 'Nenhum cliente encontrado para esta busca.'}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filteredClients.map(c => {
+                const stamps = c.cartao_atual || 0;
+                const isReady = stamps >= TOTAL_STAMPS;
+                const totalVisits = c.visitas_totais || 0;
+                const redeemed = c.recompensas_resgatadas || 0;
+                const lastVisitDisplay = c.ultimo_registro_iso
+                    ? formatTimestamp(c.ultimo_registro_iso)
+                    : formatDateBrFromKey(c.ultima_visita);
+
+                return `
+                    <tr class="hover:bg-cream/60 transition-colors">
+                        <td class="py-3.5 px-5">
+                            <p class="font-medium text-charcoal">${escapeHtml(c.nome)}</p>
+                            <p class="text-xs text-charcoal/55 mt-0.5">${formatPhone(c.telefone)}</p>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <p class="text-xs text-charcoal/80">${formatDateBrFromKey(c.data_nascimento)}</p>
+                            <p class="text-xs text-charcoal/50 mt-0.5">${c.bairro_cidade ? escapeHtml(c.bairro_cidade) : '—'}</p>
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${isReady ? 'bg-espresso text-cream' : 'bg-sageSoft text-forest'}">
+                                ${stamps}/${TOTAL_STAMPS}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-medium text-charcoal/80">
+                            ${totalVisits}
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-charcoal/75">
+                            ${redeemed}
+                        </td>
+                        <td class="py-3.5 px-5 text-right text-xs text-charcoal/60 whitespace-nowrap">
+                            ${lastVisitDisplay}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Filtro em tempo real na busca da Área do Gestor
+        document.getElementById('manager-search-input').addEventListener('input', (e) => {
+            renderManagerDashboard(e.target.value);
+        });
+
+        function escapeCsvValue(value) {
+            const str = value === null || value === undefined ? '' : String(value);
+            if (/[",\n\r;]/.test(str)) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
+        function downloadCsvFile(filename, headers, rows) {
+            const csvLines = [
+                headers.map(escapeCsvValue).join(','),
+                ...rows.map(row => row.map(escapeCsvValue).join(','))
+            ];
+            const csvContent = '\uFEFF' + csvLines.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * Exporta a coleção `clientes` do Firestore em CSV (UTF-8 com BOM).
+         */
+        function exportClientsCSV() {
+            if (!ensureFirebaseReady()) return;
+
+            const clients = managerClientsCache;
+            if (clients.length === 0) {
+                showToast('Não há clientes cadastrados para exportar.', 'info');
+                return;
+            }
+
+            const headers = [
+                'nome',
+                'telefone',
+                'email',
+                'data_nascimento',
+                'bairro_cidade',
+                'cartao_atual',
+                'visitas_totais',
+                'recompensas_resgatadas',
+                'ultima_visita'
+            ];
+
+            const rows = clients.map(c => [
+                c.nome || '',
+                formatPhone(c.telefone),
+                c.email || '',
+                formatDateBrFromKey(c.data_nascimento),
+                c.bairro_cidade || '',
+                `${c.cartao_atual || 0}/${TOTAL_STAMPS}`,
+                c.visitas_totais || 0,
+                c.recompensas_resgatadas || 0,
+                c.ultimo_registro_iso ? formatTimestamp(c.ultimo_registro_iso) : formatDateBrFromKey(c.ultima_visita)
+            ]);
+
+            const fileDate = getLocalDateKey(new Date());
+            downloadCsvFile(`cafe-encantado-clientes-${fileDate}.csv`, headers, rows);
+            showToast('Arquivo de clientes (CSV) exportado com sucesso!', 'success');
+        }
+
+        /**
+         * Exporta a coleção `historico_visitas` do Firestore em CSV (UTF-8 com BOM), incluindo o brinde sorteado.
+         */
+        function exportHistoryCSV() {
+            if (!ensureFirebaseReady()) return;
+
+            const events = [...managerHistoryCache];
+            if (events.length === 0) {
+                showToast('Não há histórico de visitas ou resgates para exportar.', 'info');
+                return;
+            }
+
+            // Ordena do evento mais recente para o mais antigo em memória
+            events.sort((a, b) => {
+                const timeA = a.timestamp && typeof a.timestamp.toMillis === 'function'
+                    ? a.timestamp.toMillis()
+                    : new Date(`${a.data || '1970-01-01'}T${a.hora || '00:00'}:00`).getTime();
+                const timeB = b.timestamp && typeof b.timestamp.toMillis === 'function'
+                    ? b.timestamp.toMillis()
+                    : new Date(`${b.data || '1970-01-01'}T${b.hora || '00:00'}:00`).getTime();
+                return timeB - timeA;
+            });
+
+            const headers = [
+                'data',
+                'hora',
+                'dia_da_semana',
+                'tipo_evento',
+                'nome_cliente',
+                'telefone',
+                'brinde_sorteado'
+            ];
+
+            const rows = events.map(ev => [
+                ev.data ? formatDateBrFromKey(ev.data) : '',
+                ev.hora || '',
+                ev.dia_da_semana || '',
+                ev.tipo_evento || '',
+                ev.nome_cliente || '',
+                formatPhone(ev.telefone),
+                ev.brinde_sorteado || ''
+            ]);
+
+            const fileDate = getLocalDateKey(new Date());
+            downloadCsvFile(`cafe-encantado-historico-visitas-${fileDate}.csv`, headers, rows);
+            showToast('Histórico de visitas (CSV) exportado com sucesso!', 'success');
+        }
+
+        // Expõe as funções usadas em atributos onclick do HTML (necessário em scripts type="module")
+        window.switchTab = switchTab;
+        window.goToRegisterWithPhone = goToRegisterWithPhone;
+        window.resetCheckinView = resetCheckinView;
+        window.openPinModal = openPinModal;
+        window.closePinModal = closePinModal;
+        window.openWheelModal = openWheelModal;
+        window.spinWheel = spinWheel;
+        window.closeWheelModal = closeWheelModal;
+        window.openManagerPanel = openManagerPanel;
+        window.closeManagerPanel = closeManagerPanel;
+        window.exportClientsCSV = exportClientsCSV;
+        window.exportHistoryCSV = exportHistoryCSV;
+    </script>
+</body>
+</html>
