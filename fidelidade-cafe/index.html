@@ -574,6 +574,35 @@
             </div>
         </div>
 
+        <!-- Controle Rápido (Plano B): Exigir GPS no Check-in -->
+        <div class="bg-white rounded-2xl border border-sand shadow-soft p-4 sm:p-5 mb-7 flex items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sageSoft border border-moss/30 flex items-center justify-center text-forest shrink-0 mt-0.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-forest">Exigir GPS no Check-in</p>
+                    <p id="gps-toggle-status-text" class="text-xs text-charcoal/60 mt-0.5">
+                        Ativado — clientes precisam estar em um raio de até 100m da cafeteria.
+                    </p>
+                </div>
+            </div>
+
+            <label class="relative inline-flex items-center cursor-pointer shrink-0" aria-label="Exigir GPS no Check-in">
+                <input
+                    id="manager-gps-toggle"
+                    type="checkbox"
+                    checked
+                    onchange="toggleGpsRequirement(this)"
+                    class="sr-only peer"
+                />
+                <div class="w-11 h-6 bg-sand rounded-full peer peer-focus:ring-2 peer-focus:ring-forest/20 peer-checked:bg-forest transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full shadow-inner"></div>
+            </label>
+        </div>
+
         <!-- Card da Tabela de Clientes com Busca -->
         <div class="bg-white rounded-2xl border border-sand shadow-soft overflow-hidden">
             <!-- Cabeçalho da Tabela + Campo de Busca -->
@@ -817,6 +846,13 @@
             appId: "1:956333681459:web:f06216c8d5163f3bfd6c46"
         };
 
+        // =====================================================================
+        // 1.1 CONFIGURAÇÃO DE GEOLOCALIZAÇÃO (TRAVA DE PRESENÇA NO LOCAL)
+        // =====================================================================
+        const CAFE_LAT = -25.399858069808925; // Latitude do Café Encantado
+        const CAFE_LNG = -49.263542028832816; // Longitude do Café Encantado
+        const RAIO_MAXIMO_METROS = 100;       // Distância máxima permitida em metros
+
         /**
          * Verifica se o desenvolvedor já substituiu os placeholders pelas chaves reais do Firebase.
          */
@@ -850,6 +886,8 @@
         // =====================================================================
         const COLLECTION_CLIENTS = 'clientes';
         const COLLECTION_HISTORY = 'historico_visitas';
+        const COLLECTION_SETTINGS = 'configuracoes';
+        const SETTINGS_DOC_ID = 'geral';
         const TOTAL_STAMPS = 10;
         const ATTENDANT_PIN = '1234';
 
@@ -913,6 +951,7 @@
         let wheelHasSpun = false;        // Garante apenas 1 giro por resgate
         let currentWheelRotation = 0;    // Rotação acumulada da roleta em graus
         let pinModalMode = 'redeem';     // Define se o PIN libera a roleta ('redeem') ou o painel ('manager')
+        let requireGpsForCheckin = true; // Controlado pelo switch "Exigir GPS no Check-in" (salvo no Firestore)
 
         // Cache em tempo real da Área do Gestor (alimentado via onSnapshot do Firestore)
         let managerClientsCache = [];
@@ -921,9 +960,144 @@
         let unsubscribeClients = null;
         let unsubscribeHistory = null;
 
+        /**
+         * Atualiza o texto e o estado visual do switch de GPS na Área do Gestor.
+         */
+        function syncGpsToggleUI() {
+            const toggleEl = document.getElementById('manager-gps-toggle');
+            const statusTextEl = document.getElementById('gps-toggle-status-text');
+            if (toggleEl) {
+                toggleEl.checked = requireGpsForCheckin;
+            }
+            if (statusTextEl) {
+                statusTextEl.textContent = requireGpsForCheckin
+                    ? `Ativado — clientes precisam estar em um raio de até ${RAIO_MAXIMO_METROS}m da cafeteria.`
+                    : 'Desativado temporariamente — check-in liberado sem verificação de GPS.';
+            }
+        }
+
+        /**
+         * Sincroniza em tempo real a configuração "Exigir GPS no Check-in" salva no Firestore.
+         */
+        if (db) {
+            onSnapshot(
+                doc(db, COLLECTION_SETTINGS, SETTINGS_DOC_ID),
+                (snap) => {
+                    if (snap.exists() && typeof snap.data().exigir_gps === 'boolean') {
+                        requireGpsForCheckin = snap.data().exigir_gps;
+                    } else {
+                        requireGpsForCheckin = true;
+                    }
+                    syncGpsToggleUI();
+                },
+                (err) => {
+                    console.warn('Não foi possível sincronizar a configuração de GPS:', err);
+                }
+            );
+        }
+
+        /**
+         * Salva a alteração do switch "Exigir GPS no Check-in" no Firestore.
+         */
+        async function toggleGpsRequirement(checkbox) {
+            const newValue = Boolean(checkbox.checked);
+            requireGpsForCheckin = newValue;
+            syncGpsToggleUI();
+
+            if (!db) {
+                showToast('Configure o Firebase para salvar esta preferência na nuvem.', 'info');
+                return;
+            }
+
+            try {
+                await setDoc(
+                    doc(db, COLLECTION_SETTINGS, SETTINGS_DOC_ID),
+                    { exigir_gps: newValue, atualizado_em: serverTimestamp() },
+                    { merge: true }
+                );
+                showToast(
+                    newValue
+                        ? 'Validação por GPS ativada para novos check-ins.'
+                        : 'Validação por GPS desativada temporariamente.',
+                    'success'
+                );
+            } catch (err) {
+                console.error('Erro ao salvar preferência de GPS:', err);
+                // Reverte visualmente se falhar na nuvem
+                requireGpsForCheckin = !newValue;
+                syncGpsToggleUI();
+                showToast('Erro ao salvar configuração de GPS no servidor.', 'error');
+            }
+        }
+
         // =====================================================================
-        // 3. UTILITÁRIOS DE FORMATAÇÃO, LOADING E FEEDBACK
+        // 3. UTILITÁRIOS DE FORMATAÇÃO, GEOLOCALIZAÇÃO, LOADING E FEEDBACK
         // =====================================================================
+
+        /**
+         * Calcula a distância real em metros entre duas coordenadas (Fórmula de Haversine).
+         */
+        function calculateHaversineDistanceMeters(lat1, lng1, lat2, lng2) {
+            const EARTH_RADIUS_METERS = 6371000;
+            const toRad = deg => (deg * Math.PI) / 180;
+
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return EARTH_RADIUS_METERS * c;
+        }
+
+        /**
+         * Obtém a localização atual do dispositivo (high accuracy, timeout 10s)
+         * e valida se o cliente está dentro do raio permitido da cafeteria.
+         */
+        async function verifyCafePresence(submitBtn) {
+            if (!requireGpsForCheckin) {
+                return true;
+            }
+
+            if (!('geolocation' in navigator)) {
+                showToast('Precisamos da sua localização para validar o check-in. Ative o GPS do navegador e tente novamente.', 'error');
+                return false;
+            }
+
+            setButtonLoading(submitBtn, true, 'Verificando localização...');
+
+            try {
+                const position = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    });
+                });
+
+                const { latitude, longitude } = position.coords;
+                const distanceMeters = calculateHaversineDistanceMeters(
+                    latitude,
+                    longitude,
+                    CAFE_LAT,
+                    CAFE_LNG
+                );
+
+                if (distanceMeters <= RAIO_MAXIMO_METROS) {
+                    return true;
+                }
+
+                showToast('Parece que você não está na cafeteria no momento. O check-in só é liberado no local.', 'error');
+                return false;
+            } catch (geoErr) {
+                console.warn('Falha ao obter geolocalização:', geoErr);
+                showToast('Precisamos da sua localização para validar o check-in. Ative o GPS do navegador e tente novamente.', 'error');
+                return false;
+            }
+        }
 
         function cleanPhone(value) {
             return String(value || '').replace(/\D/g, '').slice(0, 11);
@@ -940,7 +1114,7 @@
 
         function getLocalDateKey(dateInput = new Date()) {
             const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
-            if (Number.isNaN(d.getTime())) return '';
+            if (isNaN(d.getTime())) return '';
             const year = d.getFullYear();
             const month = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
@@ -949,86 +1123,30 @@
 
         function getLocalTimeKey(dateInput = new Date()) {
             const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
-            if (Number.isNaN(d.getTime())) return '';
+            if (isNaN(d.getTime())) return '';
             const hours = String(d.getHours()).padStart(2, '0');
             const minutes = String(d.getMinutes()).padStart(2, '0');
             return `${hours}:${minutes}`;
         }
 
-        function formatDateBrFromKey(dateKey) {
-            if (!dateKey || !String(dateKey).includes('-')) return '—';
-            const [year, month, day] = String(dateKey).split('-');
-            if (!year || !month || !day) return dateKey;
-            return `${day}/${month}/${year}`;
+        function formatDateBrFromKey(dateStr) {
+            if (!dateStr) return '—';
+            const clean = String(dateStr).slice(0, 10);
+            const parts = clean.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
 
-        function formatTimestamp(isoOrDate) {
-            if (!isoOrDate) return 'agora';
-            try {
-                const date = isoOrDate.toDate ? isoOrDate.toDate() : new Date(isoOrDate);
-                if (Number.isNaN(date.getTime())) return 'agora';
-                return date.toLocaleString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            } catch {
-                return 'agora';
-            }
-        }
-
-        /**
-         * Alterna o estado de carregamento (spinner + texto) e desabilita o botão para evitar cliques duplos.
-         */
-        function setButtonLoading(button, isLoading, loadingText = 'Carregando...') {
-            if (!button) return;
-            if (isLoading) {
-                if (!button.dataset.originalHtml) {
-                    button.dataset.originalHtml = button.innerHTML;
-                }
-                button.disabled = true;
-                button.innerHTML = `
-                    <svg class="w-4 h-4 animate-spin text-current shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                        <path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-                    </svg>
-                    <span>${loadingText}</span>
-                `;
-            } else {
-                button.disabled = false;
-                if (button.dataset.originalHtml) {
-                    button.innerHTML = button.dataset.originalHtml;
-                }
-            }
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-
-            const styles = {
-                success: 'bg-forest text-cream border-forestHover',
-                error: 'bg-white text-charcoal border-red-200',
-                info: 'bg-white text-charcoal border-moss/40'
-            };
-
-            const icon = type === 'success'
-                ? `<svg class="w-4 h-4 text-moss shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
-                : `<svg class="w-4 h-4 text-forest/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
-
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-soft text-xs sm:text-sm font-medium animate-fade-up ${styles[type] || styles.info}`;
-            toast.innerHTML = `${icon}<span>${message}</span>`;
-
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-6px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3600);
+        function formatTimestamp(isoString) {
+            if (!isoString) return 'agora';
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return formatDateBrFromKey(isoString);
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = d.getFullYear();
+            const hours = String(d.getHours()).padStart(2, '0');
+            const minutes = String(d.getMinutes()).padStart(2, '0');
+            return `${day}/${month}/${year} às ${hours}:${minutes}`;
         }
 
         function escapeHtml(str) {
@@ -1036,262 +1154,273 @@
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        /**
-         * Garante que o Firestore está pronto antes de disparar operações na nuvem.
-         */
         function ensureFirebaseReady() {
             if (!db) {
-                showToast('Configure suas chaves do Firebase no código para salvar e consultar dados na nuvem.', 'info');
+                showToast('Configure suas chaves do Firebase no código para salvar os dados na nuvem.', 'error');
                 return false;
             }
             return true;
         }
 
+        function setButtonLoading(button, isLoading, loadingText = 'Salvando...') {
+            if (!button) return;
+            if (isLoading) {
+                if (!button.dataset.originalHtml) {
+                    button.dataset.originalHtml = button.innerHTML;
+                }
+                button.disabled = true;
+                button.innerHTML = `
+                    <svg class="w-4 h-4 animate-spin text-moss" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                    </svg>
+                    <span>${escapeHtml(loadingText)}</span>
+                `;
+            } else {
+                button.disabled = false;
+                if (button.dataset.originalHtml) {
+                    button.innerHTML = button.dataset.originalHtml;
+                    delete button.dataset.originalHtml;
+                }
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-forest text-cream border-forestHover',
+                error: 'bg-espresso text-cream border-espresso',
+                info: 'bg-white text-charcoal border-moss/40 shadow-soft'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border text-xs font-medium leading-relaxed shadow-lg animate-fade-up flex items-center gap-2.5 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full shrink-0 ${type === 'error' ? 'bg-red-300' : 'bg-moss'}"></span>
+                <span>${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3800);
+        }
+
         // =====================================================================
-        // 4. OPERAÇÕES NO FIREBASE FIRESTORE (COLEÇÕES: clientes & historico_visitas)
+        // 4. REGISTRO DE HISTÓRICO DE VISITAS E RESGATES NO FIRESTORE
         // =====================================================================
 
-        /**
-         * Registra um evento na coleção `historico_visitas` com ID automático e serverTimestamp.
-         */
         async function recordHistoryEvent({ tipoEvento, nomeCliente, telefone, brindeSorteado = '' }) {
+            if (!db) return;
             const now = new Date();
-            const eventPayload = {
+            await addDoc(collection(db, COLLECTION_HISTORY), {
                 data: getLocalDateKey(now),
                 hora: getLocalTimeKey(now),
                 dia_da_semana: WEEKDAYS_PT[now.getDay()],
                 tipo_evento: tipoEvento,
-                nome_cliente: nomeCliente,
-                telefone: telefone,
-                brinde_sorteado: brindeSorteado,
+                nome_cliente: nomeCliente || '',
+                telefone: cleanPhone(telefone),
+                brinde_sorteado: brindeSorteado || '',
                 timestamp: serverTimestamp()
-            };
-
-            await addDoc(collection(db, COLLECTION_HISTORY), eventPayload);
+            });
         }
 
         // =====================================================================
-        // 5. NAVEGAÇÃO ENTRE ABAS
+        // 5. NAVEGAÇÃO ENTRE ABAS (CHECK-IN / NOVO CADASTRO)
         // =====================================================================
 
-        function switchTab(tabName) {
+        function switchTab(tab) {
             const tabCheckin = document.getElementById('tab-checkin');
             const tabRegister = document.getElementById('tab-register');
             const viewCheckin = document.getElementById('view-checkin');
             const viewRegister = document.getElementById('view-register');
 
-            const activeClasses = ['bg-forest', 'text-cream', 'shadow-sm'];
-            const inactiveClasses = ['text-forest/75', 'hover:text-forest'];
+            const isCheckin = tab === 'checkin';
 
-            if (tabName === 'checkin') {
+            tabCheckin.setAttribute('aria-selected', String(isCheckin));
+            tabRegister.setAttribute('aria-selected', String(!isCheckin));
+
+            if (isCheckin) {
+                tabCheckin.className = 'py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200 bg-forest text-cream shadow-sm';
+                tabRegister.className = 'py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200 text-forest/75 hover:text-forest';
                 viewCheckin.classList.remove('hidden');
                 viewRegister.classList.add('hidden');
-
-                tabCheckin.classList.add(...activeClasses);
-                tabCheckin.classList.remove(...inactiveClasses);
-                tabCheckin.setAttribute('aria-selected', 'true');
-
-                tabRegister.classList.remove(...activeClasses);
-                tabRegister.classList.add(...inactiveClasses);
-                tabRegister.setAttribute('aria-selected', 'false');
             } else {
+                tabRegister.className = 'py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200 bg-forest text-cream shadow-sm';
+                tabCheckin.className = 'py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200 text-forest/75 hover:text-forest';
                 viewRegister.classList.remove('hidden');
                 viewCheckin.classList.add('hidden');
-
-                tabRegister.classList.add(...activeClasses);
-                tabRegister.classList.remove(...inactiveClasses);
-                tabRegister.setAttribute('aria-selected', 'true');
-
-                tabCheckin.classList.remove(...activeClasses);
-                tabCheckin.classList.add(...inactiveClasses);
-                tabCheckin.setAttribute('aria-selected', 'false');
             }
         }
 
         function goToRegisterWithPhone() {
-            const regPhoneInput = document.getElementById('reg-phone');
             if (lastNotFoundPhone) {
-                regPhoneInput.value = formatPhone(lastNotFoundPhone);
+                document.getElementById('reg-phone').value = formatPhone(lastNotFoundPhone);
             }
             document.getElementById('not-found-banner').classList.add('hidden');
             switchTab('register');
             document.getElementById('reg-name').focus();
         }
 
-        // =====================================================================
-        // 6. RENDERIZAÇÃO DO CARTÃO FIDELIDADE (10 CÍRCULOS)
-        // =====================================================================
-
-        function renderLoyaltyCard(client, options = {}) {
-            const {
-                isNewRegistration = false,
-                alreadyCheckedInToday = false,
-                justRedeemed = false,
-                animateLastStamp = true
-            } = options;
-
-            activeClient = { ...client };
-
-            const resultCard = document.getElementById('loyalty-result-card');
-            const topBar = document.getElementById('result-top-bar');
-            const badge = document.getElementById('result-badge');
-            const badgeIcon = document.getElementById('result-badge-icon');
-            const badgeText = document.getElementById('result-badge-text');
-            const clientNameEl = document.getElementById('result-client-name');
-            const subtitleEl = document.getElementById('result-subtitle');
-            const countBox = document.getElementById('result-count-box');
-            const countDisplayEl = document.getElementById('result-count-display');
-            const dailyLimitNotice = document.getElementById('daily-limit-notice');
-            const stampsGrid = document.getElementById('stamps-grid');
-            const rewardBanner = document.getElementById('reward-banner');
-            const lastVisitEl = document.getElementById('result-last-visit');
-            const redemptionSummaryEl = document.getElementById('client-redemption-summary');
-            const lastRedemptionEl = document.getElementById('client-last-redemption');
-
-            const currentStamps = client.cartao_atual || 0;
-            const isRewardReady = currentStamps >= TOTAL_STAMPS;
-            const remaining = Math.max(0, TOTAL_STAMPS - currentStamps);
-
-            // Visual de destaque sutil em tom café quando o cliente atinge 10/10
-            if (isRewardReady) {
-                resultCard.classList.remove('border-moss/30');
-                resultCard.classList.add('border-espresso/60', 'ring-1', 'ring-espresso/15');
-                topBar.className = 'absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-espresso via-moss to-espresso transition-all duration-300';
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-espresso text-cream text-xs font-medium mb-2.5 transition-colors';
-                badgeIcon.classList.remove('text-forest');
-                badgeIcon.classList.add('text-moss');
-                countBox.className = 'text-right shrink-0 bg-cream border border-espresso/30 rounded-xl px-3 py-2 transition-colors';
-                badgeText.textContent = 'Recompensa Disponível!';
-            } else {
-                resultCard.classList.remove('border-espresso/60', 'ring-1', 'ring-espresso/15');
-                resultCard.classList.add('border-moss/30');
-                topBar.className = 'absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-forest via-moss to-forest transition-all duration-300';
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sageSoft text-forest text-xs font-medium mb-2.5 transition-colors';
-                badgeIcon.classList.remove('text-moss');
-                badgeIcon.classList.add('text-forest');
-                countBox.className = 'text-right shrink-0 bg-sageSoft/70 border border-moss/25 rounded-xl px-3 py-2 transition-colors';
-
-                if (justRedeemed) {
-                    badgeText.textContent = 'Recompensa resgatada';
-                } else if (isNewRegistration) {
-                    badgeText.textContent = 'Cadastro & 1º check-in concluídos';
-                } else if (alreadyCheckedInToday) {
-                    badgeText.textContent = 'Check-in de hoje já registrado';
-                } else {
-                    badgeText.textContent = 'Check-in confirmado';
-                }
-            }
-
-            // Exibe ou oculta o aviso discreto de trava diária
-            if (alreadyCheckedInToday && !isRewardReady) {
-                dailyLimitNotice.classList.remove('hidden');
-            } else {
-                dailyLimitNotice.classList.add('hidden');
-            }
-
-            clientNameEl.textContent = client.nome || 'Cliente';
-            countDisplayEl.textContent = currentStamps;
-
-            if (isRewardReady) {
-                subtitleEl.textContent = 'Você completou todos os 10 círculos deste cartão!';
-                rewardBanner.classList.remove('hidden');
-            } else if (currentStamps === 0) {
-                subtitleEl.textContent = 'Novo cartão iniciado! Volte para somar sua próxima visita.';
-                rewardBanner.classList.add('hidden');
-            } else if (remaining === 1) {
-                subtitleEl.textContent = 'Falta apenas 1 visita para sua recompensa encantada.';
-                rewardBanner.classList.add('hidden');
-            } else {
-                subtitleEl.textContent = `Você completou ${currentStamps} de ${TOTAL_STAMPS} visitas. Faltam ${remaining} para sua recompensa.`;
-                rewardBanner.classList.add('hidden');
-            }
-
-            // Monta os 10 círculos do cartão fidelidade
-            stampsGrid.innerHTML = '';
-            for (let i = 1; i <= TOTAL_STAMPS; i++) {
-                const isFilled = i <= currentStamps;
-                const isLatest = animateLastStamp && i === currentStamps;
-                const isTenth = i === TOTAL_STAMPS;
-
-                const circle = document.createElement('div');
-
-                if (isFilled) {
-                    const bgStyle = isTenth ? 'bg-espresso border-espresso text-cream' : 'bg-moss border-moss text-white';
-                    circle.className = `w-11 h-11 sm:w-12 sm:h-12 rounded-full border flex items-center justify-center transition-all ${bgStyle} ${isLatest ? 'animate-stamp shadow-sm' : ''}`;
-                    circle.setAttribute('aria-label', `Check-in ${i} concluído`);
-
-                    circle.innerHTML = isTenth
-                        ? `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>`
-                        : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
-                } else {
-                    circle.className = `w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-dashed ${isTenth ? 'border-forest/50 bg-sageSoft/70 text-forest' : 'border-moss/35 bg-white text-forest/45'} flex items-center justify-center text-xs font-medium`;
-                    circle.setAttribute('aria-label', `Espaço ${i} disponível`);
-
-                    circle.innerHTML = isTenth
-                        ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/></svg>`
-                        : `<span>${i}</span>`;
-                }
-
-                stampsGrid.appendChild(circle);
-            }
-
-            if (client.ultimo_registro_iso) {
-                lastVisitEl.textContent = `Último registro: ${formatTimestamp(client.ultimo_registro_iso)}`;
-            } else if (client.ultima_visita) {
-                lastVisitEl.textContent = `Última visita: ${formatDateBrFromKey(client.ultima_visita)}`;
-            } else {
-                lastVisitEl.textContent = 'Último registro: agora';
-            }
-
-            // Histórico discreto de resgates e visitas acumuladas
-            const redeemedCount = client.recompensas_resgatadas || 0;
-            const totalVisits = client.visitas_totais || currentStamps;
-            redemptionSummaryEl.textContent = `Recompensas resgatadas: ${redeemedCount} • Visitas totais: ${totalVisits}`;
-
-            if (client.ultimo_resgate_iso) {
-                lastRedemptionEl.textContent = client.ultimo_brinde
-                    ? `Último resgate: ${formatTimestamp(client.ultimo_resgate_iso)} (${client.ultimo_brinde})`
-                    : `Último resgate: ${formatTimestamp(client.ultimo_resgate_iso)}`;
-            } else {
-                lastRedemptionEl.textContent = '';
-            }
-
-            resultCard.classList.remove('hidden');
-            resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
         function resetCheckinView() {
             activeClient = null;
             document.getElementById('loyalty-result-card').classList.add('hidden');
+            document.getElementById('not-found-banner').classList.add('hidden');
             const phoneInput = document.getElementById('checkin-phone');
             phoneInput.value = '';
             phoneInput.focus();
         }
 
         // =====================================================================
-        // 7. FLUXO DE RESGATE COM PIN DO ATENDENTE E ROLETA ENCANTADA
+        // 6. CARTÃO FIDELIDADE DIGITAL (10 CARIMBOS + DESTAQUE DE RECOMPENSA)
+        // =====================================================================
+
+        function renderStampsGrid(stampsCount, animateLastStamp = false) {
+            const grid = document.getElementById('stamps-grid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= TOTAL_STAMPS; i++) {
+                const isFilled = i <= stampsCount;
+                const isNewest = animateLastStamp && i === stampsCount;
+                const isFinalSlot = i === TOTAL_STAMPS;
+
+                const slot = document.createElement('div');
+                slot.className = [
+                    'w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition-all',
+                    isFilled
+                        ? (isFinalSlot ? 'bg-espresso border-espresso text-cream shadow-sm' : 'bg-forest border-forest text-cream shadow-sm')
+                        : 'bg-white border-sand text-charcoal/30',
+                    isNewest ? 'animate-stamp' : ''
+                ].join(' ');
+
+                if (isFilled) {
+                    slot.innerHTML = isFinalSlot
+                        ? `<svg class="w-5 h-5 text-moss" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" /></svg>`
+                        : `<svg class="w-5 h-5 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>`;
+                } else {
+                    slot.innerHTML = `<span class="text-xs font-medium">${i}</span>`;
+                }
+
+                grid.appendChild(slot);
+            }
+        }
+
+        function renderLoyaltyCard(client, options = {}) {
+            activeClient = client;
+            const {
+                animateLastStamp = false,
+                alreadyCheckedInToday = false,
+                isNewRegistration = false
+            } = options;
+
+            const stamps = Math.min(client.cartao_atual || 0, TOTAL_STAMPS);
+            const isRewardReady = stamps >= TOTAL_STAMPS;
+
+            const card = document.getElementById('loyalty-result-card');
+            const topBar = document.getElementById('result-top-bar');
+            const badge = document.getElementById('result-badge');
+            const badgeText = document.getElementById('result-badge-text');
+            const countBox = document.getElementById('result-count-box');
+            const countDisplay = document.getElementById('result-count-display');
+            const dailyNotice = document.getElementById('daily-limit-notice');
+            const rewardBanner = document.getElementById('reward-banner');
+
+            document.getElementById('result-client-name').textContent = client.nome || 'Cliente Encantado';
+            countDisplay.textContent = stamps;
+
+            if (isRewardReady) {
+                card.classList.remove('border-moss/30');
+                card.classList.add('border-espresso/45');
+                topBar.className = 'absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-espresso via-moss to-espresso transition-all duration-300';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-espresso text-cream text-xs font-medium mb-2.5 transition-colors';
+                badgeText.textContent = 'Recompensa Disponível!';
+                countBox.className = 'text-right shrink-0 bg-cream border border-espresso/30 rounded-xl px-3 py-2 transition-colors';
+                countDisplay.className = 'text-lg font-semibold text-espresso';
+                document.getElementById('result-subtitle').textContent = 'Você completou as 10 visitas mágicas do seu cartão!';
+                rewardBanner.classList.remove('hidden');
+            } else {
+                card.classList.remove('border-espresso/45');
+                card.classList.add('border-moss/30');
+                topBar.className = 'absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-forest via-moss to-forest transition-all duration-300';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sageSoft text-forest text-xs font-medium mb-2.5 transition-colors';
+                badgeText.textContent = alreadyCheckedInToday
+                    ? 'Check-in de hoje já registrado'
+                    : (isNewRegistration ? 'Cadastro e 1º check-in confirmados' : 'Check-in confirmado');
+                countBox.className = 'text-right shrink-0 bg-sageSoft/70 border border-moss/25 rounded-xl px-3 py-2 transition-colors';
+                countDisplay.className = 'text-lg font-semibold text-forest';
+
+                const remaining = TOTAL_STAMPS - stamps;
+                document.getElementById('result-subtitle').textContent =
+                    stamps === 0
+                        ? 'Novo cartão iniciado! Acumule 10 visitas para girar a roleta.'
+                        : `Faltam ${remaining} ${remaining === 1 ? 'visita' : 'visitas'} para desbloquear sua recompensa.`;
+                rewardBanner.classList.add('hidden');
+            }
+
+            if (alreadyCheckedInToday && !isRewardReady) {
+                dailyNotice.classList.remove('hidden');
+            } else {
+                dailyNotice.classList.add('hidden');
+            }
+
+            renderStampsGrid(stamps, animateLastStamp);
+
+            const lastVisitLabel = client.ultimo_registro_iso
+                ? formatTimestamp(client.ultimo_registro_iso)
+                : formatDateBrFromKey(client.ultima_visita);
+            document.getElementById('result-last-visit').textContent = `Último registro: ${lastVisitLabel}`;
+
+            const redeemedCount = client.recompensas_resgatadas || 0;
+            const totalVisits = client.visitas_totais || stamps;
+            document.getElementById('client-redemption-summary').textContent =
+                `Recompensas resgatadas: ${redeemedCount} • Visitas totais: ${totalVisits}`;
+
+            const lastRedemptionEl = document.getElementById('client-last-redemption');
+            if (client.ultimo_resgate_iso) {
+                const prizeSuffix = client.ultimo_brinde ? ` (${client.ultimo_brinde})` : '';
+                lastRedemptionEl.textContent = `Último resgate: ${formatTimestamp(client.ultimo_resgate_iso)}${prizeSuffix}`;
+            } else {
+                lastRedemptionEl.textContent = '';
+            }
+
+            card.classList.remove('hidden');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // =====================================================================
+        // 7. MODAL DE PIN E ROLETA ENCANTADA DE BRINDES
         // =====================================================================
 
         function openPinModal(mode = 'redeem') {
-            if (mode === 'redeem' && !activeClient) return;
-            pinModalMode = mode;
+            if (mode === 'redeem' && (!activeClient || (activeClient.cartao_atual || 0) < TOTAL_STAMPS)) {
+                showToast('Complete 10 visitas para resgatar sua recompensa.', 'info');
+                return;
+            }
 
+            pinModalMode = mode;
             const titleEl = document.getElementById('pin-modal-title');
             const descEl = document.getElementById('pin-modal-desc');
+            const pinInput = document.getElementById('attendant-pin-input');
+            const pinError = document.getElementById('pin-error-msg');
 
             if (mode === 'manager') {
                 titleEl.textContent = 'Área do Gestor';
-                descEl.textContent = 'Digite o PIN de 4 dígitos para acessar métricas e exportação de dados.';
+                descEl.textContent = 'Digite o PIN de 4 dígitos para acessar métricas, clientes e exportação CSV.';
             } else {
                 titleEl.textContent = 'Confirmar Resgate';
                 descEl.textContent = 'Digite o PIN de 4 dígitos do atendente para liberar a roleta de brindes.';
             }
 
-            const pinInput = document.getElementById('attendant-pin-input');
-            const pinError = document.getElementById('pin-error-msg');
             pinInput.value = '';
             pinError.classList.add('hidden');
             document.getElementById('pin-modal').classList.remove('hidden');
@@ -1300,51 +1429,51 @@
 
         function closePinModal() {
             document.getElementById('pin-modal').classList.add('hidden');
+            document.getElementById('attendant-pin-input').value = '';
+            document.getElementById('pin-error-msg').classList.add('hidden');
         }
 
-        function buildWheelSvg() {
-            const container = document.getElementById('wheel-rotor');
-            const count = WHEEL_PRIZES.length;
-            const sliceAngle = 360 / count;
+        function renderWheelSVG() {
+            const rotor = document.getElementById('wheel-rotor');
+            const total = WHEEL_PRIZES.length;
+            const sliceAngle = 360 / total;
             const cx = 150;
             const cy = 150;
-            const r = 148;
+            const r = 146;
+
             const toRad = deg => (deg * Math.PI) / 180;
 
-            let slicesMarkup = '';
-            WHEEL_PRIZES.forEach((prize, index) => {
-                const startDeg = index * sliceAngle - 90;
-                const endDeg = (index + 1) * sliceAngle - 90;
+            const slicesMarkup = WHEEL_PRIZES.map((prize, i) => {
+                const startDeg = i * sliceAngle - 90;
+                const endDeg = startDeg + sliceAngle;
+                const midDeg = startDeg + sliceAngle / 2;
+
                 const x1 = cx + r * Math.cos(toRad(startDeg));
                 const y1 = cy + r * Math.sin(toRad(startDeg));
                 const x2 = cx + r * Math.cos(toRad(endDeg));
                 const y2 = cy + r * Math.sin(toRad(endDeg));
 
-                const pathData = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
-                const textRotation = index * sliceAngle + sliceAngle / 2;
+                const textRadius = 92;
+                const tx = cx + textRadius * Math.cos(toRad(midDeg));
+                const ty = cy + textRadius * Math.sin(toRad(midDeg));
+                const textRotate = midDeg + 90;
 
-                slicesMarkup += `
-                    <g>
-                        <path d="${pathData}" fill="${prize.bg}" stroke="#FAF8F5" stroke-width="2.2" />
-                        <text
-                            x="${cx}"
-                            y="58"
-                            fill="${prize.text}"
-                            font-family="Inter, sans-serif"
-                            font-size="11.5"
-                            font-weight="600"
-                            text-anchor="middle"
-                            transform="rotate(${textRotation}, ${cx}, ${cy})"
-                        >
-                            <tspan x="${cx}" dy="0">${prize.line1}</tspan>
-                            <tspan x="${cx}" dy="14" font-size="10.5" font-weight="500">${prize.line2}</tspan>
+                return `
+                    <path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z"
+                          fill="${prize.bg}" stroke="#FAF8F5" stroke-width="2" />
+                    <g transform="translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) rotate(${textRotate.toFixed(2)})">
+                        <text x="0" y="-5" text-anchor="middle" fill="${prize.text}" font-size="13" font-weight="700" font-family="Inter, sans-serif">
+                            ${escapeHtml(prize.line1)}
+                        </text>
+                        <text x="0" y="11" text-anchor="middle" fill="${prize.text}" font-size="10.5" font-weight="500" font-family="Inter, sans-serif" opacity="0.92">
+                            ${escapeHtml(prize.line2)}
                         </text>
                     </g>
                 `;
-            });
+            }).join('');
 
-            container.innerHTML = `
-                <svg viewBox="0 0 300 300" class="w-full h-full block" role="img" aria-label="Roleta de brindes do Café Encantado">
+            rotor.innerHTML = `
+                <svg viewBox="0 0 300 300" class="w-full h-full" aria-label="Roleta de brindes do Café Encantado">
                     ${slicesMarkup}
                 </svg>
             `;
@@ -1353,30 +1482,30 @@
         function openWheelModal() {
             if (!activeClient) return;
 
-            const firstName = (activeClient.nome || 'Cliente').split(' ')[0];
             isWheelSpinning = false;
             wheelHasSpun = false;
+            currentWheelRotation = 0;
 
             const rotor = document.getElementById('wheel-rotor');
             rotor.style.transition = 'none';
-            currentWheelRotation = 0;
             rotor.style.transform = 'rotate(0deg)';
-            buildWheelSvg();
+            renderWheelSVG();
 
+            // Reativa a transição suave após resetar o ângulo
             requestAnimationFrame(() => {
                 rotor.style.transition = '';
             });
 
-            document.getElementById('wheel-client-subtitle').textContent = `Boa sorte, ${firstName}! Toque abaixo para girar a roleta.`;
+            const firstName = (activeClient.nome || 'Cliente').split(' ')[0];
+            document.getElementById('wheel-client-subtitle').textContent =
+                `Boa sorte, ${firstName}! Sua recompensa de 10 visitas está pronta.`;
             document.getElementById('wheel-prize-result').classList.add('hidden');
-
-            const spinBtn = document.getElementById('btn-spin-wheel');
-            spinBtn.classList.remove('hidden');
-            spinBtn.disabled = false;
-            spinBtn.textContent = 'Girar Roleta';
-
+            document.getElementById('btn-spin-wheel').classList.remove('hidden');
+            document.getElementById('btn-spin-wheel').disabled = false;
+            document.getElementById('btn-spin-wheel').textContent = 'Girar Roleta';
             document.getElementById('btn-close-wheel').classList.add('hidden');
             document.getElementById('btn-cancel-wheel').classList.remove('hidden');
+
             document.getElementById('wheel-modal').classList.remove('hidden');
         }
 
@@ -1389,37 +1518,70 @@
 
             const spinBtn = document.getElementById('btn-spin-wheel');
             const cancelBtn = document.getElementById('btn-cancel-wheel');
+            const rotor = document.getElementById('wheel-rotor');
+
             spinBtn.disabled = true;
-            spinBtn.textContent = 'Sorteando brinde...';
+            spinBtn.textContent = 'Girando...';
             cancelBtn.classList.add('hidden');
 
-            const winningIndex = Math.floor(Math.random() * WHEEL_PRIZES.length);
-            const winningPrize = WHEEL_PRIZES[winningIndex];
-
             const sliceAngle = 360 / WHEEL_PRIZES.length;
-            const sliceCenter = winningIndex * sliceAngle + sliceAngle / 2;
-            const randomOffset = (Math.random() - 0.5) * (sliceAngle * 0.45);
-            const targetAngle = (360 - (sliceCenter + randomOffset) + 360) % 360;
+            const targetIndex = Math.floor(Math.random() * WHEEL_PRIZES.length);
+            const selectedPrize = WHEEL_PRIZES[targetIndex];
 
-            currentWheelRotation = 360 * 6 + targetAngle;
-            const rotor = document.getElementById('wheel-rotor');
+            const sliceCenter = targetIndex * sliceAngle + sliceAngle / 2;
+            const jitter = (Math.random() - 0.5) * (sliceAngle * 0.5);
+            const desiredMod = (360 - ((sliceCenter + jitter) % 360) + 360) % 360;
+            const currentMod = ((currentWheelRotation % 360) + 360) % 360;
+            const delta = (desiredMod - currentMod + 360) % 360;
+
+            currentWheelRotation += 360 * 5 + delta;
             rotor.style.transform = `rotate(${currentWheelRotation}deg)`;
 
+            // Aguarda a animação da roleta (4.6s) finalizar para revelar o brinde e persistir no Firestore
             setTimeout(async () => {
-                const saved = await executeRewardRedemption(winningPrize);
-                isWheelSpinning = false;
+                try {
+                    const nowIso = new Date().toISOString();
+                    const updatedRedemptions = (activeClient.recompensas_resgatadas || 0) + 1;
+                    const clientRef = doc(db, COLLECTION_CLIENTS, activeClient.telefone);
 
-                if (saved) {
-                    document.getElementById('wheel-prize-title').textContent = winningPrize.fullTitle;
+                    await updateDoc(clientRef, {
+                        cartao_atual: 0,
+                        recompensas_resgatadas: updatedRedemptions,
+                        ultimo_resgate_iso: nowIso,
+                        ultimo_brinde: selectedPrize.fullTitle
+                    });
+
+                    await recordHistoryEvent({
+                        tipoEvento: 'resgate',
+                        nomeCliente: activeClient.nome,
+                        telefone: activeClient.telefone,
+                        brindeSorteado: selectedPrize.fullTitle
+                    });
+
+                    activeClient = {
+                        ...activeClient,
+                        cartao_atual: 0,
+                        recompensas_resgatadas: updatedRedemptions,
+                        ultimo_resgate_iso: nowIso,
+                        ultimo_brinde: selectedPrize.fullTitle
+                    };
+
+                    renderLoyaltyCard(activeClient, { animateLastStamp: false });
+
+                    document.getElementById('wheel-prize-title').textContent = selectedPrize.fullTitle;
                     document.getElementById('wheel-prize-result').classList.remove('hidden');
                     spinBtn.classList.add('hidden');
                     document.getElementById('btn-close-wheel').classList.remove('hidden');
-                } else {
-                    // Em caso de falha de rede, libera nova tentativa segura
+                    showToast(`Resgate concluído! Brinde: ${selectedPrize.fullTitle}`, 'success');
+                } catch (err) {
+                    console.error('Erro ao registrar resgate da roleta:', err);
+                    showToast('Erro ao salvar o resgate no servidor. Tente novamente.', 'error');
                     wheelHasSpun = false;
                     spinBtn.disabled = false;
                     spinBtn.textContent = 'Tentar novamente';
                     cancelBtn.classList.remove('hidden');
+                } finally {
+                    isWheelSpinning = false;
                 }
             }, 4700);
         }
@@ -1427,50 +1589,6 @@
         function closeWheelModal() {
             if (isWheelSpinning) return;
             document.getElementById('wheel-modal').classList.add('hidden');
-        }
-
-        /**
-         * Zera `cartao_atual` no Firestore, mantém `visitas_totais` e registra o evento na coleção `historico_visitas`.
-         */
-        async function executeRewardRedemption(prize) {
-            if (!activeClient || !ensureFirebaseReady()) return false;
-
-            const nowIso = new Date().toISOString();
-            const prizeTitle = prize ? prize.fullTitle : 'Brinde Café Encantado';
-            const updatedRewardsCount = (activeClient.recompensas_resgatadas || 0) + 1;
-
-            try {
-                const clientRef = doc(db, COLLECTION_CLIENTS, activeClient.telefone);
-                await updateDoc(clientRef, {
-                    cartao_atual: 0,
-                    recompensas_resgatadas: updatedRewardsCount,
-                    ultimo_resgate_iso: nowIso,
-                    ultimo_brinde: prizeTitle
-                });
-
-                await recordHistoryEvent({
-                    tipoEvento: 'resgate',
-                    nomeCliente: activeClient.nome,
-                    telefone: activeClient.telefone,
-                    brindeSorteado: prizeTitle
-                });
-
-                const updatedClient = {
-                    ...activeClient,
-                    cartao_atual: 0,
-                    recompensas_resgatadas: updatedRewardsCount,
-                    ultimo_resgate_iso: nowIso,
-                    ultimo_brinde: prizeTitle
-                };
-
-                renderLoyaltyCard(updatedClient, { justRedeemed: true, animateLastStamp: false });
-                showToast(`Parabéns! Brinde sorteado: ${prizeTitle}`, 'success');
-                return true;
-            } catch (err) {
-                console.error('Erro ao registrar resgate no Firestore:', err);
-                showToast('Erro de conexão ao salvar o resgate. Verifique sua internet e tente novamente.', 'error');
-                return false;
-            }
         }
 
         // Validação do PIN -> libera a Roleta Encantada ou a Área do Gestor
@@ -1524,9 +1642,13 @@
 
             if (!ensureFirebaseReady()) return;
 
-            setButtonLoading(submitBtn, true, 'Buscando...');
-
             try {
+                // Trava de presença por geolocalização (GPS) antes de confirmar o check-in
+                const isAtCafe = await verifyCafePresence(submitBtn);
+                if (!isAtCafe) return;
+
+                setButtonLoading(submitBtn, true, 'Buscando...');
+
                 const clientRef = doc(db, COLLECTION_CLIENTS, normalizedPhone);
                 const clientSnap = await getDoc(clientRef);
 
@@ -1630,9 +1752,13 @@
 
             if (!ensureFirebaseReady()) return;
 
-            setButtonLoading(submitBtn, true, 'Salvando...');
-
             try {
+                // Trava de presença por geolocalização (GPS) antes de concluir o primeiro check-in
+                const isAtCafe = await verifyCafePresence(submitBtn);
+                if (!isAtCafe) return;
+
+                setButtonLoading(submitBtn, true, 'Salvando...');
+
                 const clientRef = doc(db, COLLECTION_CLIENTS, telefone);
                 const existingSnap = await getDoc(clientRef);
 
@@ -2028,6 +2154,10 @@
         window.closeManagerPanel = closeManagerPanel;
         window.exportClientsCSV = exportClientsCSV;
         window.exportHistoryCSV = exportHistoryCSV;
+        window.toggleGpsRequirement = toggleGpsRequirement;
+
+        // Sincroniza o texto inicial do switch de GPS com RAIO_MAXIMO_METROS
+        syncGpsToggleUI();
     </script>
 </body>
 </html>
