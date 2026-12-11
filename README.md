@@ -46,4 +46,4 @@ Aplicação web *single-page* (SPA) *mobile-first* desenvolvida para digitalizar
 
 1. Clone o repositório:
    ```bash
-   git clone [[https://github.com/cutefuguu/fidelidade-cafe-encantado.git](https://github.com/cutefuguu/fidelidade-cafe-encantado.git)](https://github.com/cutefuguu/coffeeshop-loyalty-program)
+   git clone [[https://github.com/cutefuguu/fidelidade-cafe-encantado.git](https://github.com/cutefuguu/coffeeshop-loyalty-program)
